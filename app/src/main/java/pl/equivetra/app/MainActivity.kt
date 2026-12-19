@@ -28,14 +28,14 @@ import org.json.JSONObject
 import pl.equivetra.app.domain.model.HorseProfile
 import pl.equivetra.app.feature.horses.HorseViewModel
 import pl.equivetra.app.feature.horses.HorseViewModelFactory
+import pl.equivetra.app.feature.journal.JournalViewModel
+import pl.equivetra.app.feature.journal.JournalViewModelFactory
 
 private val Night = Color(0xFF101513)
 private val Panel = Color(0xFF1A2420)
 private val Gold = Color(0xFFC6A56A)
 private val TextMain = Color(0xFFE7E5DE)
 private val Muted = Color(0xFFA8B0A8)
-
-data class Entry(val id: Long, val horse: String, val type: String, val note: String, val date: String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -46,11 +46,16 @@ class MainActivity : ComponentActivity() {
             try {
                 // Import old horse profiles before the Room-backed screen becomes visible.
                 app.container.migrateLegacyHorseProfiles()
+                app.container.migrateLegacyActivityEntries()
                 val horseViewModel = ViewModelProvider(
                     this@MainActivity,
                     HorseViewModelFactory(app.container)
                 )[HorseViewModel::class.java]
-                setContent { EquiVetra(this@MainActivity, horseViewModel) }
+                val journalViewModel = ViewModelProvider(
+                    this@MainActivity,
+                    JournalViewModelFactory(app.container)
+                )[JournalViewModel::class.java]
+                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel) }
             } catch (error: Exception) {
                 setContent {
                     MaterialTheme(colorScheme = darkColorScheme(
@@ -78,29 +83,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun readEntries(c: Context): List<Entry> = runCatching {
-    val a = JSONArray(c.getSharedPreferences("equivetra", 0).getString("entries", "[]"))
-    (0 until a.length()).map { i ->
-        a.getJSONObject(i).let {
-            Entry(it.getLong("id"), it.optString("horse"), it.getString("type"), it.optString("note"), it.optString("date"))
-        }
-    }
-}.getOrDefault(emptyList())
-
-private fun writeEntries(c: Context, list: List<Entry>) {
-    val a = JSONArray()
-    list.forEach { e ->
-        a.put(JSONObject().put("id", e.id).put("horse", e.horse).put("type", e.type).put("note", e.note).put("date", e.date))
-    }
-    c.getSharedPreferences("equivetra", 0).edit().putString("entries", a.toString()).apply()
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EquiVetra(context: Context, horseViewModel: HorseViewModel) {
+private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel) {
     val horseState by horseViewModel.uiState.collectAsState()
     val horses = horseState.horses
-    var entries by remember { mutableStateOf(readEntries(context)) }
+    val journalState by journalViewModel.uiState.collectAsState()
+    val entries = journalState.entries
     var rider by remember {
         mutableStateOf(context.getSharedPreferences("equivetra", 0).getString("rider", "") ?: "")
     }
@@ -185,20 +174,21 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel) {
                 }
                 2 -> Column(Modifier.fillMaxSize().padding(pad).padding(18.dp)) {
                     Text("Dziennik aktywności", color = TextMain, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                    Text("Treningi, opieka i obserwacje.", color = Muted)
+                    Text("Treningi, opieka i obserwacje. Dane są przechowywane lokalnie.", color = Muted)
                     Spacer(Modifier.height(12.dp))
-                    if (entries.isEmpty()) Text("Dziennik jest pusty. Dodaj pierwszy wpis przyciskiem +.", color = Muted)
+                    if (journalState.isLoading) CircularProgressIndicator(color = Gold)
+                    if (entries.isEmpty() && !journalState.isLoading) Text("Dziennik jest pusty. Dodaj pierwszy wpis przyciskiem +.", color = Muted)
+                    journalState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(entries, key = { it.id }) { entry ->
                             Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                                    Text(entry.type + " • " + entry.date, color = Gold, fontWeight = FontWeight.SemiBold)
-                                    Text(entry.horse.ifBlank { "Bez wskazanego konia" }, color = TextMain)
+                                    Text(entry.category + " • " + entry.occurredAtText, color = Gold, fontWeight = FontWeight.SemiBold)
+                                    Text(entry.horseName.ifBlank { "Bez wskazanego konia" }, color = TextMain)
                                     if (entry.note.isNotBlank()) Text(entry.note, color = Muted)
-                                    TextButton(onClick = {
-                                        entries = entries.filterNot { it.id == entry.id }
-                                        writeEntries(context, entries)
-                                    }) { Text("Usuń wpis", color = Gold) }
+                                    TextButton(onClick = { journalViewModel.delete(entry.id) }, enabled = !journalState.isSaving) {
+                                        Text("Usuń wpis", color = Gold)
+                                    }
                                 }
                             }
                         }
@@ -222,13 +212,8 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel) {
             horseNames = horses.map { it.name },
             onDismiss = { addEntry = false }
         ) { horse, type, note ->
-            entries = listOf(
-                Entry(
-                    System.currentTimeMillis(), horse, type, note,
-                    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
-                )
-            ) + entries
-            writeEntries(context, entries)
+            val linkedHorseId = horses.firstOrNull { it.name.equals(horse, ignoreCase = true) }?.id
+            journalViewModel.create(linkedHorseId, horse, type, note)
             addEntry = false
         }
     }

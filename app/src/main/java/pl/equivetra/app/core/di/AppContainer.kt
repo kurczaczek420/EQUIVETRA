@@ -4,9 +4,12 @@ import android.content.Context
 import pl.equivetra.app.data.local.DatabaseProvider
 import pl.equivetra.app.data.local.EquiVetraDatabase
 import pl.equivetra.app.data.local.LegacyHorseMigration
+import pl.equivetra.app.data.local.LegacyActivityMigration
+import pl.equivetra.app.data.repository.RoomActivityEntryRepository
 import pl.equivetra.app.data.repository.RoomHorseRepository
 import pl.equivetra.app.data.repository.RoomRiderRepository
 import pl.equivetra.app.data.repository.RoomTrainingRepository
+import pl.equivetra.app.domain.repository.ActivityEntryRepository
 import pl.equivetra.app.domain.repository.HorseRepository
 import pl.equivetra.app.domain.repository.RiderRepository
 import pl.equivetra.app.domain.repository.TrainingRepository
@@ -21,6 +24,7 @@ class AppContainer(private val context: Context) {
     val horseRepository: HorseRepository = RoomHorseRepository(database.horseDao())
     val riderRepository: RiderRepository = RoomRiderRepository(database.riderDao())
     val trainingRepository: TrainingRepository = RoomTrainingRepository(database.trainingSessionDao())
+    val activityEntryRepository: ActivityEntryRepository = RoomActivityEntryRepository(database.activityEntryDao())
 
     val createHorseProfile = CreateHorseProfile(horseRepository)
     val getHorseProfiles = GetHorseProfiles(horseRepository)
@@ -28,5 +32,9 @@ class AppContainer(private val context: Context) {
 
     suspend fun migrateLegacyHorseProfiles() {
         LegacyHorseMigration.run(context, database)
+    }
+
+    suspend fun migrateLegacyActivityEntries() {
+        LegacyActivityMigration.run(context, database)
     }
 }
