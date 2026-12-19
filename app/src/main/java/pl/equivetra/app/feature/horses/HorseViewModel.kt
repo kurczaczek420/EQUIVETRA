@@ -7,11 +7,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import pl.equivetra.app.domain.usecase.CreateHorseProfile
+import pl.equivetra.app.domain.usecase.DeleteHorseProfile
 import pl.equivetra.app.domain.usecase.GetHorseProfiles
 
 class HorseViewModel(
     private val getHorseProfiles: GetHorseProfiles,
-    private val createHorseProfile: CreateHorseProfile
+    private val createHorseProfile: CreateHorseProfile,
+    private val deleteHorseProfile: DeleteHorseProfile
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(HorseListUiState())
     val uiState: StateFlow<HorseListUiState> = _uiState.asStateFlow()
@@ -22,7 +24,13 @@ class HorseViewModel(
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             runCatching { getHorseProfiles() }
-                .onSuccess { _uiState.value = HorseListUiState(isLoading = false, horses = it) }
+                .onSuccess { horses ->
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        horses = horses,
+                        errorMessage = null
+                    )
+                }
                 .onFailure {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -36,15 +44,33 @@ class HorseViewModel(
         if (_uiState.value.isSaving) return
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isSaving = true, errorMessage = null)
-            runCatching { createHorseProfile(name, breed, notes) }
-                .onSuccess { refresh() }
-                .onFailure {
-                    _uiState.value = _uiState.value.copy(
-                        isSaving = false,
-                        errorMessage = it.message ?: "Nie udało się zapisać profilu."
-                    )
-                }
-            _uiState.value = _uiState.value.copy(isSaving = false)
+            try {
+                createHorseProfile(name, breed, notes)
+                val horses = getHorseProfiles()
+                _uiState.value = HorseListUiState(isLoading = false, horses = horses)
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSaving = false,
+                    errorMessage = error.message ?: "Nie udało się zapisać profilu."
+                )
+            }
+        }
+    }
+
+    fun delete(id: String) {
+        if (_uiState.value.isSaving) return
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSaving = true, errorMessage = null)
+            try {
+                deleteHorseProfile(id)
+                val horses = getHorseProfiles()
+                _uiState.value = HorseListUiState(isLoading = false, horses = horses)
+            } catch (error: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSaving = false,
+                    errorMessage = error.message ?: "Nie udało się usunąć profilu."
+                )
+            }
         }
     }
 }

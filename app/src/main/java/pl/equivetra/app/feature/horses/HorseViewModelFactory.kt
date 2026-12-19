@@ -8,6 +8,10 @@ class HorseViewModelFactory(private val container: AppContainer) : ViewModelProv
     @Suppress("UNCHECKED_CAST")
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         require(modelClass.isAssignableFrom(HorseViewModel::class.java))
-        return HorseViewModel(container.getHorseProfiles, container.createHorseProfile) as T
+        return HorseViewModel(
+            container.getHorseProfiles,
+            container.createHorseProfile,
+            container.deleteHorseProfile
+        ) as T
     }
 }
