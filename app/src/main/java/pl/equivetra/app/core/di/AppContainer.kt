@@ -31,15 +31,7 @@ class AppContainer(private val context: Context) {
     val getHorseProfiles = GetHorseProfiles(horseRepository)
     val deleteHorseProfile = DeleteHorseProfile(horseRepository)
 
-    suspend fun migrateLegacyHorseProfiles() {
-        LegacyHorseMigration.run(context, database)
-    }
-
-    suspend fun migrateLegacyActivityEntries() {
-        LegacyActivityMigration.run(context, database)
-    }
-
-    suspend fun migrateLegacyRiderProfile() {
-        LegacyRiderMigration.run(context, database)
-    }
+    suspend fun migrateLegacyHorseProfiles() { LegacyHorseMigration.run(context, database) }
+    suspend fun migrateLegacyActivityEntries() { LegacyActivityMigration.run(context, database) }
+    suspend fun migrateLegacyRiderProfile() { LegacyRiderMigration.run(context, database) }
 }

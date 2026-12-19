@@ -1,29 +1,29 @@
-# EQUIVETRA — Android MVP 0.2.0
+# EQUIVETRA — Android MVP
 
-Aplikacja Android w Kotlin + Jetpack Compose. Projekt jest fundamentem MVP dla zarządzania końmi, treningiem i analizą pary jeździec–koń.
+Aplikacja Android w Kotlin + Jetpack Compose. Fundament osobistego narzędzia do zarządzania końmi, treningiem i analizą pary jeździec–koń.
 
-## Moduły
-- Android app (Compose, dark UI).
-- Profile koni, profil jeźdźca i dziennik aktywności (lokalna pamięć urządzenia).
-- FastAPI backend foundation.
-- GitHub Actions: automatyczne budowanie debug APK po push/PR lub ręcznie.
+## Aktualne moduły
+- Profile koni tworzone przez użytkownika.
+- Lokalny profil jeźdźca.
+- Dziennik aktywności i obserwacji.
+- Ustrukturyzowany rejestr treningów powiązanych z koniem i jeźdźcem.
+- Room database i migracja wcześniejszych danych lokalnych.
+- FastAPI backend foundation (niepołączony z aplikacją).
 
 ## Budowanie APK bez komputera
 1. Otwórz zakładkę Actions w repozytorium.
 2. Wybierz EQUIVETRA Android CI.
-3. Kliknij Run workflow (albo poczekaj na build po push).
-4. Po sukcesie otwórz run i pobierz artefakt equivetra-debug-apk.
+3. Uruchom workflow lub poczekaj na build po push.
+4. Po sukcesie otwórz run i pobierz artefakt `equivetra-debug-apk`.
 5. Rozpakuj ZIP artefaktu i zainstaluj APK na Androidzie.
 
 ## Wymagania
 JDK 17, Gradle 8.9, Android SDK Platform 35.
 
-## Backend
-W folderze backend: pip install -r requirements.txt, następnie uvicorn main:app --reload. Endpointy: /health, /pair-context/preview.
-
-## Ważne ograniczenia
-- Dane aplikacji są lokalne; nie ma jeszcze kont, synchronizacji chmurowej ani odzyskiwania konta.
-- Backend nie jest wdrożony publicznie i nie jest jeszcze połączony z aplikacją.
+## Ograniczenia
+- Dane są lokalne; nie ma kont, synchronizacji chmurowej ani kopii zapasowej.
+- Backend nie jest wdrożony publicznie i nie jest połączony z APK.
 - Nie ma podłączonego zewnętrznego modelu AI.
-- Funkcje zdrowotne mają charakter informacyjny; aplikacja nie diagnozuje i nie zastępuje weterynarza ani trenera.
-- Build musi zostać potwierdzony przez GitHub Actions; samo dodanie workflow nie oznacza, że APK zostało już poprawnie zbudowane.
+- Nie dodajemy przykładowych profili ani rekordów.
+- Funkcje zdrowotne nie diagnozują i nie zastępują weterynarza.
+- Sukces CI potwierdza kompilację, nie test na fizycznym telefonie.
