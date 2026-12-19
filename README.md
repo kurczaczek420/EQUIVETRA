@@ -7,6 +7,7 @@ Aplikacja Android w Kotlin + Jetpack Compose. Fundament osobistego narzędzia do
 - Lokalny profil jeźdźca.
 - Dziennik aktywności i obserwacji.
 - Ustrukturyzowany rejestr treningów powiązanych z koniem i jeźdźcem.
+- Historia zdrowia i opieki: wizyty weterynaryjne, szczepienia, odrobaczanie, kowal, stomatolog, kondycja i pielęgnacja.
 - Room database i migracja wcześniejszych danych lokalnych.
 - FastAPI backend foundation (niepołączony z aplikacją).
 
@@ -25,5 +26,6 @@ JDK 17, Gradle 8.9, Android SDK Platform 35.
 - Backend nie jest wdrożony publicznie i nie jest połączony z APK.
 - Nie ma podłączonego zewnętrznego modelu AI.
 - Nie dodajemy przykładowych profili ani rekordów.
+- Historia opieki jest rejestrem wpisów użytkownika, nie narzędziem diagnozy ani leczenia.
 - Funkcje zdrowotne nie diagnozują i nie zastępują weterynarza.
 - Sukces CI potwierdza kompilację, nie test na fizycznym telefonie.

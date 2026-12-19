@@ -5,8 +5,8 @@ A fresh installation contains no fictional horses, riders, training sessions, he
 
 ## Implemented Android foundation
 - Kotlin and Jetpack Compose UI.
-- Room local database with horse, rider, structured training-session and general activity-entry tables.
-- Repository implementations and ViewModels for horse profiles, rider profile, journal and structured training.
+- Room local database with horse, rider, structured training-session, general activity-entry and care-record tables.
+- Repository implementations and ViewModels for horse profiles, rider profile, journal, structured training and care history.
 - One-time import of legacy horse, rider and activity records from SharedPreferences.
 - Manual dependency container.
 
@@ -17,7 +17,7 @@ UI event -> ViewModel -> repository contract -> Room DAO. The UI does not issue 
 Training sessions are distinct from general journal entries. A session stores date/time, duration, discipline, intensity, objectives and notes. The journal stores general observations and activity notes.
 
 ## Planned architecture
-Feature-oriented boundaries for health records, nutrition, care, knowledge and pair intelligence. Remote sync, authentication and AI orchestration require separate security and privacy design before implementation.
+Feature-oriented boundaries for health records, nutrition, care, knowledge and pair intelligence. The care-history MVP stores user-entered events and optional due dates; it does not diagnose or prescribe treatment. Remote sync, authentication and AI orchestration require separate security and privacy design before implementation.
 
 ## AI and safety
 No external AI model is connected in the current build. Future outputs must disclose sources, update dates and uncertainty. Health-related information must not be presented as a veterinary diagnosis or replacement for a veterinarian. Training recommendations must prioritize horse welfare and rider capability.
