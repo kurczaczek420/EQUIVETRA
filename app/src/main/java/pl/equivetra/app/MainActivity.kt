@@ -146,8 +146,8 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                 }
             },
             floatingActionButton = {
-                if (tab == 1 || tab == 2) FloatingActionButton(
-                    onClick = { if (tab == 1) addHorse = true else addEntry = true },
+                if (tab == 1 || tab == 2 || tab == 4) FloatingActionButton(
+                    onClick = { if (tab == 1) addHorse = true else if (tab == 2) addEntry = true else addTraining = true },
                     containerColor = Gold, contentColor = Night
                 ) { Icon(Icons.Default.Add, contentDescription = "Dodaj") }
             }
@@ -370,10 +370,11 @@ private fun TrainingScreen(
     horses: List<Pair<String, String>>,
     riderId: String?,
     state: pl.equivetra.app.feature.training.TrainingUiState,
+    modifier: Modifier = Modifier,
     onDelete: (String) -> Unit
 ) {
     val horseNames = remember(horses) { horses.toMap() }
-    Column(Modifier.fillMaxSize().padding(18.dp)) {
+    Column(modifier.fillMaxSize().padding(18.dp)) {
         Text("Treningi", color = TextMain, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text("Ustrukturyzowany zapis pracy konkretnej pary koń–jeździec.", color = Muted)
         Spacer(Modifier.height(12.dp))
