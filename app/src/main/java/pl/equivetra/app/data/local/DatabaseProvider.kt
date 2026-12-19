@@ -24,6 +24,19 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_2_3 = object : Migration(2, 3) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("""CREATE TABLE IF NOT EXISTS care_records (
+                id TEXT NOT NULL PRIMARY KEY, horseId TEXT NOT NULL, recordType TEXT NOT NULL,
+                title TEXT NOT NULL, occurredAtEpochMillis INTEGER NOT NULL, provider TEXT,
+                nextDueAtEpochMillis INTEGER, notes TEXT
+            )""")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_care_records_horseId ON care_records(horseId)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_care_records_occurredAtEpochMillis ON care_records(occurredAtEpochMillis)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_care_records_nextDueAtEpochMillis ON care_records(nextDueAtEpochMillis)")
+        }
+    }
+
     @Volatile
     private var instance: EquiVetraDatabase? = null
 
@@ -34,7 +47,7 @@ object DatabaseProvider {
                 EquiVetraDatabase::class.java,
                 "equivetra.db"
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
                 .also { instance = it }
         }
