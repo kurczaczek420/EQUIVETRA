@@ -17,7 +17,7 @@ class TrainingViewModel(private val repository: TrainingRepository) : ViewModel(
 
     fun refresh(horseIds: List<String>) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
+            _uiState.value = _uiState.value.copy(isLoading = true, isSaving = false, errorMessage = null)
             runCatching { horseIds.distinct().flatMap { repository.getForHorse(it) }.sortedByDescending { it.occurredAt } }
                 .onSuccess { _uiState.value = _uiState.value.copy(isLoading = false, sessions = it) }
                 .onFailure {

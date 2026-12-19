@@ -217,9 +217,16 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                         }
                     }
                 }
-                else -> RiderProfileScreen(rider, riderState.isSaving, riderState.errorMessage) {
+                3 -> RiderProfileScreen(rider, riderState.isSaving, riderState.errorMessage) {
                     riderViewModel.save(it)
                 }
+                else -> TrainingScreen(
+                    horses = horses.map { it.id to it.name },
+                    riderId = riderId,
+                    state = trainingState,
+                    modifier = Modifier.padding(pad),
+                    onDelete = { id -> trainingViewModel.delete(id, horses.map { it.id }) }
+                )
             }
         }
 
@@ -230,7 +237,17 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                 addHorse = false
             }
         )
-        if (addTraining) TrainingDialog(\n            horses = horses.map { it.id to it.name },\n            riderId = riderId,\n            isSaving = trainingState.isSaving,\n            onDismiss = { addTraining = false },\n            onSave = { horseId, duration, discipline, intensity, objectives, notes ->\n                trainingViewModel.create(horseId, riderId.orEmpty(), duration, discipline, intensity, objectives, notes, horses.map { it.id })\n                addTraining = false\n            }\n        )\n        if (addEntry) EntryDialog(
+        if (addTraining) TrainingDialog(
+            horses = horses.map { it.id to it.name },
+            riderId = riderId,
+            isSaving = trainingState.isSaving,
+            onDismiss = { addTraining = false },
+            onSave = { horseId, duration, discipline, intensity, objectives, notes ->
+                trainingViewModel.create(horseId, riderId.orEmpty(), duration, discipline, intensity, objectives, notes, horses.map { it.id })
+                addTraining = false
+            }
+        )
+        if (addEntry) EntryDialog(
             horseNames = horses.map { it.name },
             onDismiss = { addEntry = false }
         ) { horse, type, note ->
