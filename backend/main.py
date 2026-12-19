@@ -1,6 +1,5 @@
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from knowledge import get_topics, list_categories
 
 app = FastAPI(title="EQUIVETRA API", version="0.3.0", description="Bezpieczny fundament usług dla pary jeździec–koń.")
 
@@ -22,17 +21,6 @@ class PairAssessmentRequest(BaseModel):
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "equivetra-api", "version": "0.3.0"}
-
-@app.get("/knowledge/categories")
-def knowledge_categories():
-    return {"categories": list_categories(), "count": len(list_categories())}
-
-@app.get("/knowledge/topics")
-def knowledge_topics(category: str | None = None):
-    topics = get_topics(category)
-    if category is not None and not topics:
-        raise HTTPException(status_code=404, detail="Nie znaleziono kategorii bazy wiedzy.")
-    return {"items": topics, "count": len(topics), "educational_only": True}
 
 @app.post("/pair-context/preview")
 def pair_context_preview(payload: PairAssessmentRequest):
