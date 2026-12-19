@@ -30,6 +30,8 @@ import pl.equivetra.app.feature.horses.HorseViewModel
 import pl.equivetra.app.feature.horses.HorseViewModelFactory
 import pl.equivetra.app.feature.journal.JournalViewModel
 import pl.equivetra.app.feature.journal.JournalViewModelFactory
+import pl.equivetra.app.feature.rider.RiderViewModel
+import pl.equivetra.app.feature.rider.RiderViewModelFactory
 
 private val Night = Color(0xFF101513)
 private val Panel = Color(0xFF1A2420)
@@ -47,6 +49,7 @@ class MainActivity : ComponentActivity() {
                 // Import old horse profiles before the Room-backed screen becomes visible.
                 app.container.migrateLegacyHorseProfiles()
                 app.container.migrateLegacyActivityEntries()
+                app.container.migrateLegacyRiderProfile()
                 val horseViewModel = ViewModelProvider(
                     this@MainActivity,
                     HorseViewModelFactory(app.container)
@@ -55,7 +58,11 @@ class MainActivity : ComponentActivity() {
                     this@MainActivity,
                     JournalViewModelFactory(app.container)
                 )[JournalViewModel::class.java]
-                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel) }
+                val riderViewModel = ViewModelProvider(
+                    this@MainActivity,
+                    RiderViewModelFactory(app.container)
+                )[RiderViewModel::class.java]
+                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel) }
             } catch (error: Exception) {
                 setContent {
                     MaterialTheme(colorScheme = darkColorScheme(
@@ -85,14 +92,13 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel) {
+private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel) {
     val horseState by horseViewModel.uiState.collectAsState()
     val horses = horseState.horses
     val journalState by journalViewModel.uiState.collectAsState()
     val entries = journalState.entries
-    var rider by remember {
-        mutableStateOf(context.getSharedPreferences("equivetra", 0).getString("rider", "") ?: "")
-    }
+    val riderState by riderViewModel.uiState.collectAsState()
+    val rider = riderState.profile?.displayName.orEmpty()
     var tab by remember { mutableIntStateOf(0) }
     var addHorse by remember { mutableStateOf(false) }
     var addEntry by remember { mutableStateOf(false) }
@@ -194,9 +200,8 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                         }
                     }
                 }
-                else -> RiderProfileScreen(rider) {
-                    rider = it
-                    context.getSharedPreferences("equivetra", 0).edit().putString("rider", it).apply()
+                else -> RiderProfileScreen(rider, riderState.isSaving, riderState.errorMessage) {
+                    riderViewModel.save(it)
                 }
             }
         }
@@ -258,7 +263,7 @@ private fun InfoCard(tag: String, title: String, body: String) {
 }
 
 @Composable
-private fun RiderProfileScreen(value: String, onSave: (String) -> Unit) {
+private fun RiderProfileScreen(value: String, isSaving: Boolean, errorMessage: String?, onSave: (String) -> Unit) {
     var name by remember(value) { mutableStateOf(value) }
     Column(Modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Profil jeźdźca", color = TextMain, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -268,7 +273,8 @@ private fun RiderProfileScreen(value: String, onSave: (String) -> Unit) {
             label = { Text("Imię lub nazwa profilu") },
             modifier = Modifier.fillMaxWidth(), singleLine = true
         )
-        Button(onClick = { onSave(name.trim()) }, modifier = Modifier.fillMaxWidth()) { Text("Zapisz profil") }
+        Button(onClick = { onSave(name.trim()) }, enabled = name.isNotBlank() && !isSaving, modifier = Modifier.fillMaxWidth()) { Text(if (isSaving) "Zapisywanie…" else "Zapisz profil") }
+        errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         Text("Dane są przechowywane lokalnie. Brak jeszcze kont i synchronizacji.", color = Muted)
     }
 }

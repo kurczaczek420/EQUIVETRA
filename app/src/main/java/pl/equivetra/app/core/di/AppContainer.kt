@@ -5,6 +5,7 @@ import pl.equivetra.app.data.local.DatabaseProvider
 import pl.equivetra.app.data.local.EquiVetraDatabase
 import pl.equivetra.app.data.local.LegacyHorseMigration
 import pl.equivetra.app.data.local.LegacyActivityMigration
+import pl.equivetra.app.data.local.LegacyRiderMigration
 import pl.equivetra.app.data.repository.RoomActivityEntryRepository
 import pl.equivetra.app.data.repository.RoomHorseRepository
 import pl.equivetra.app.data.repository.RoomRiderRepository
@@ -36,5 +37,9 @@ class AppContainer(private val context: Context) {
 
     suspend fun migrateLegacyActivityEntries() {
         LegacyActivityMigration.run(context, database)
+    }
+
+    suspend fun migrateLegacyRiderProfile() {
+        LegacyRiderMigration.run(context, database)
     }
 }
