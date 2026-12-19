@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -32,6 +33,11 @@ import pl.equivetra.app.feature.journal.JournalViewModel
 import pl.equivetra.app.feature.journal.JournalViewModelFactory
 import pl.equivetra.app.feature.rider.RiderViewModel
 import pl.equivetra.app.feature.rider.RiderViewModelFactory
+import pl.equivetra.app.feature.training.TrainingViewModel
+import pl.equivetra.app.feature.training.TrainingViewModelFactory
+import pl.equivetra.app.domain.model.TrainingSession
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 private val Night = Color(0xFF101513)
 private val Panel = Color(0xFF1A2420)
@@ -62,7 +68,11 @@ class MainActivity : ComponentActivity() {
                     this@MainActivity,
                     RiderViewModelFactory(app.container)
                 )[RiderViewModel::class.java]
-                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel) }
+                val trainingViewModel = ViewModelProvider(
+                    this@MainActivity,
+                    TrainingViewModelFactory(app.container)
+                )[TrainingViewModel::class.java]
+                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel, trainingViewModel) }
             } catch (error: Exception) {
                 setContent {
                     MaterialTheme(colorScheme = darkColorScheme(
@@ -92,16 +102,23 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel) {
+private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel, trainingViewModel: TrainingViewModel) {
     val horseState by horseViewModel.uiState.collectAsState()
     val horses = horseState.horses
     val journalState by journalViewModel.uiState.collectAsState()
     val entries = journalState.entries
     val riderState by riderViewModel.uiState.collectAsState()
     val rider = riderState.profile?.displayName.orEmpty()
+    val trainingState by trainingViewModel.uiState.collectAsState()
+    val riderId = riderState.profile?.id
     var tab by remember { mutableIntStateOf(0) }
     var addHorse by remember { mutableStateOf(false) }
     var addEntry by remember { mutableStateOf(false) }
+    var addTraining by remember { mutableStateOf(false) }
+
+    LaunchedEffect(horses.map { it.id }, tab) {
+        if (tab == 4) trainingViewModel.refresh(horses.map { it.id })
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Night, surface = Panel, onSurface = TextMain)) {
         Scaffold(
@@ -116,8 +133,8 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
             },
             bottomBar = {
                 NavigationBar(containerColor = Panel) {
-                    val labels = listOf("Start", "Konie", "Dziennik", "Profil")
-                    val icons = listOf(Icons.Default.Home, Icons.Default.Pets, Icons.Default.MenuBook, Icons.Default.Person)
+                    val labels = listOf("Start", "Konie", "Dziennik", "Profil", "Trening")
+                    val icons = listOf(Icons.Default.Home, Icons.Default.Pets, Icons.Default.MenuBook, Icons.Default.Person, Icons.Default.FitnessCenter)
                     labels.forEachIndexed { i, label ->
                         NavigationBarItem(
                             selected = tab == i,
@@ -213,7 +230,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                 addHorse = false
             }
         )
-        if (addEntry) EntryDialog(
+        if (addTraining) TrainingDialog(\n            horses = horses.map { it.id to it.name },\n            riderId = riderId,\n            isSaving = trainingState.isSaving,\n            onDismiss = { addTraining = false },\n            onSave = { horseId, duration, discipline, intensity, objectives, notes ->\n                trainingViewModel.create(horseId, riderId.orEmpty(), duration, discipline, intensity, objectives, notes, horses.map { it.id })\n                addTraining = false\n            }\n        )\n        if (addEntry) EntryDialog(
             horseNames = horses.map { it.name },
             onDismiss = { addEntry = false }
         ) { horse, type, note ->
@@ -325,6 +342,91 @@ private fun EntryDialog(
         },
         confirmButton = {
             Button(onClick = { onSave(horse.trim(), type.trim().ifBlank { "Wpis" }, note.trim()) }) { Text("Zapisz") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }
+    )
+}
+
+
+@Composable
+private fun TrainingScreen(
+    horses: List<Pair<String, String>>,
+    riderId: String?,
+    state: pl.equivetra.app.feature.training.TrainingUiState,
+    onDelete: (String) -> Unit
+) {
+    val horseNames = remember(horses) { horses.toMap() }
+    Column(Modifier.fillMaxSize().padding(18.dp)) {
+        Text("Treningi", color = TextMain, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text("Ustrukturyzowany zapis pracy konkretnej pary koń–jeździec.", color = Muted)
+        Spacer(Modifier.height(12.dp))
+        if (riderId == null) Text("Najpierw utwórz profil jeźdźca w zakładce Profil.", color = Gold)
+        if (horses.isEmpty()) Text("Najpierw dodaj konia w zakładce Konie.", color = Gold)
+        if (state.isLoading) CircularProgressIndicator(color = Gold)
+        state.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (state.sessions.isEmpty() && !state.isLoading) Text("Brak zapisanych treningów.", color = Muted)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(state.sessions, key = { it.id }) { session ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                        val date = session.occurredAt.atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm"))
+                        Text(date, color = Gold, fontWeight = FontWeight.SemiBold)
+                        Text(horseNames[session.horseId] ?: "Koń usunięty lub niedostępny", color = TextMain, fontWeight = FontWeight.Bold)
+                        Text(listOfNotNull(session.discipline, session.intensity, session.durationMinutes?.let { "$it min" }).joinToString(" • "), color = Muted)
+                        if (session.objectives.isNotEmpty()) Text("Cele: " + session.objectives.joinToString(", "), color = Muted)
+                        session.notes?.let { Text(it, color = Muted) }
+                        TextButton(onClick = { onDelete(session.id) }, enabled = !state.isSaving) { Text("Usuń trening", color = Gold) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TrainingDialog(
+    horses: List<Pair<String, String>>,
+    riderId: String?,
+    isSaving: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String, Int?, String?, String?, List<String>, String?) -> Unit
+) {
+    var selectedHorseId by remember(horses) { mutableStateOf(horses.firstOrNull()?.first.orEmpty()) }
+    var horseMenu by remember { mutableStateOf(false) }
+    var duration by remember { mutableStateOf("") }
+    var discipline by remember { mutableStateOf("") }
+    var intensity by remember { mutableStateOf("") }
+    var objectives by remember { mutableStateOf("") }
+    var notes by remember { mutableStateOf("") }
+    val selectedName = horses.firstOrNull { it.first == selectedHorseId }?.second.orEmpty()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Nowy trening") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Box {
+                    OutlinedButton(onClick = { horseMenu = true }, enabled = horses.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                        Text(if (selectedName.isBlank()) "Wybierz konia" else selectedName)
+                    }
+                    DropdownMenu(expanded = horseMenu, onDismissRequest = { horseMenu = false }) {
+                        horses.forEach { (id, name) ->
+                            DropdownMenuItem(text = { Text(name) }, onClick = { selectedHorseId = id; horseMenu = false })
+                        }
+                    }
+                }
+                OutlinedTextField(duration, { duration = it.filter(Char::isDigit).take(3) }, label = { Text("Czas trwania (min)") }, singleLine = true)
+                OutlinedTextField(discipline, { discipline = it }, label = { Text("Dyscyplina") }, singleLine = true)
+                OutlinedTextField(intensity, { intensity = it }, label = { Text("Intensywność") }, singleLine = true)
+                OutlinedTextField(objectives, { objectives = it }, label = { Text("Cele (oddziel przecinkami)") }, singleLine = true)
+                OutlinedTextField(notes, { notes = it }, label = { Text("Notatki") }, minLines = 2)
+                if (riderId == null) Text("Najpierw zapisz profil jeźdźca.", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onSave(selectedHorseId, duration.toIntOrNull()?.takeIf { it > 0 }, discipline, intensity, objectives.split(",").map(String::trim).filter(String::isNotBlank), notes) },
+                enabled = selectedHorseId.isNotBlank() && riderId != null && !isSaving
+            ) { Text(if (isSaving) "Zapisywanie…" else "Zapisz trening") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }
     )

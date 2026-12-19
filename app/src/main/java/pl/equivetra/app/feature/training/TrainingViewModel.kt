@@ -33,7 +33,8 @@ class TrainingViewModel(private val repository: TrainingRepository) : ViewModel(
         discipline: String?,
         intensity: String?,
         objectives: List<String>,
-        notes: String?
+        notes: String?,
+        horseIds: List<String>
     ) {
         if (_uiState.value.isSaving) return
         viewModelScope.launch {
@@ -52,21 +53,14 @@ class TrainingViewModel(private val repository: TrainingRepository) : ViewModel(
                         notes = notes?.trim()?.ifBlank { null }
                     )
                 )
-                _uiState.value = TrainingUiState(
-                    sessions = _uiState.value.sessions + repository.getForHorse(horseId)
-                        .filter { it.id !in _uiState.value.sessions.map(TrainingSession::id) }
-                )
-                refreshAfterSave()
+                val sessions = horseIds.distinct().flatMap { repository.getForHorse(it) }.sortedByDescending { it.occurredAt }
+                _uiState.value = TrainingUiState(sessions = sessions)
             } catch (error: Exception) {
                 _uiState.value = _uiState.value.copy(isSaving = false, errorMessage = error.message ?: "Nie udało się zapisać treningu.")
             }
         }
     }
 
-    private fun refreshAfterSave() {
-        // The screen triggers a full refresh after observing the saved state.
-        _uiState.value = _uiState.value.copy(isSaving = false)
-    }
 
     fun delete(id: String, horseIds: List<String>) {
         if (_uiState.value.isSaving) return
