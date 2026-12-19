@@ -1,0 +1,2 @@
+# EQUIVETRA
+Stajenny 
