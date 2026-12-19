@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Pets
 import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.FitnessCenter
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -35,6 +36,10 @@ import pl.equivetra.app.feature.rider.RiderViewModel
 import pl.equivetra.app.feature.rider.RiderViewModelFactory
 import pl.equivetra.app.feature.training.TrainingViewModel
 import pl.equivetra.app.feature.training.TrainingViewModelFactory
+import pl.equivetra.app.feature.care.CareViewModel
+import pl.equivetra.app.feature.care.CareViewModelFactory
+import pl.equivetra.app.feature.care.CareScreen
+import pl.equivetra.app.feature.care.CareRecordDialog
 import pl.equivetra.app.domain.model.TrainingSession
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -72,7 +77,8 @@ class MainActivity : ComponentActivity() {
                     this@MainActivity,
                     TrainingViewModelFactory(app.container)
                 )[TrainingViewModel::class.java]
-                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel, trainingViewModel) }
+                val careViewModel = ViewModelProvider(this@MainActivity, CareViewModelFactory(app.container))[CareViewModel::class.java]
+                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel, trainingViewModel, careViewModel) }
             } catch (error: Exception) {
                 setContent {
                     MaterialTheme(colorScheme = darkColorScheme(
@@ -102,7 +108,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel, trainingViewModel: TrainingViewModel) {
+private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel, trainingViewModel: TrainingViewModel, careViewModel: CareViewModel) {
     val horseState by horseViewModel.uiState.collectAsState()
     val horses = horseState.horses
     val journalState by journalViewModel.uiState.collectAsState()
@@ -110,14 +116,17 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
     val riderState by riderViewModel.uiState.collectAsState()
     val rider = riderState.profile?.displayName.orEmpty()
     val trainingState by trainingViewModel.uiState.collectAsState()
+    val careState by careViewModel.uiState.collectAsState()
     val riderId = riderState.profile?.id
     var tab by remember { mutableIntStateOf(0) }
     var addHorse by remember { mutableStateOf(false) }
     var addEntry by remember { mutableStateOf(false) }
     var addTraining by remember { mutableStateOf(false) }
+    var addCareRecord by remember { mutableStateOf(false) }
 
     LaunchedEffect(horses.map { it.id }, tab) {
         if (tab == 4) trainingViewModel.refresh(horses.map { it.id })
+        if (tab == 5) careViewModel.refresh(horses.map { it.id })
     }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Night, surface = Panel, onSurface = TextMain)) {
@@ -133,8 +142,8 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
             },
             bottomBar = {
                 NavigationBar(containerColor = Panel) {
-                    val labels = listOf("Start", "Konie", "Dziennik", "Profil", "Trening")
-                    val icons = listOf(Icons.Default.Home, Icons.Default.Pets, Icons.Default.MenuBook, Icons.Default.Person, Icons.Default.FitnessCenter)
+                    val labels = listOf("Start", "Konie", "Dziennik", "Profil", "Trening", "Opieka")
+                    val icons = listOf(Icons.Default.Home, Icons.Default.Pets, Icons.Default.MenuBook, Icons.Default.Person, Icons.Default.FitnessCenter, Icons.Default.Favorite)
                     labels.forEachIndexed { i, label ->
                         NavigationBarItem(
                             selected = tab == i,
@@ -146,8 +155,8 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                 }
             },
             floatingActionButton = {
-                if (tab == 1 || tab == 2 || tab == 4) FloatingActionButton(
-                    onClick = { if (tab == 1) addHorse = true else if (tab == 2) addEntry = true else addTraining = true },
+                if (tab == 1 || tab == 2 || tab == 4 || tab == 5) FloatingActionButton(
+                    onClick = { if (tab == 1) addHorse = true else if (tab == 2) addEntry = true else if (tab == 4) addTraining = true else addCareRecord = true },
                     containerColor = Gold, contentColor = Night
                 ) { Icon(Icons.Default.Add, contentDescription = "Dodaj") }
             }
@@ -220,12 +229,18 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                 3 -> RiderProfileScreen(rider, riderState.isSaving, riderState.errorMessage) {
                     riderViewModel.save(it)
                 }
-                else -> TrainingScreen(
+                4 -> TrainingScreen(
                     horses = horses.map { it.id to it.name },
                     riderId = riderId,
                     state = trainingState,
                     modifier = Modifier.padding(pad),
                     onDelete = { id -> trainingViewModel.delete(id, horses.map { it.id }) }
+                )
+                else -> CareScreen(
+                    horses = horses.map { it.id to it.name },
+                    state = careState,
+                    modifier = Modifier.padding(pad),
+                    onDelete = { id -> careViewModel.delete(id, horses.map { it.id }) }
                 )
             }
         }
@@ -245,6 +260,15 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
             onSave = { horseId, duration, discipline, intensity, objectives, notes ->
                 trainingViewModel.create(horseId, riderId.orEmpty(), duration, discipline, intensity, objectives, notes, horses.map { it.id })
                 addTraining = false
+            }
+        )
+        if (addCareRecord) CareRecordDialog(
+            horses = horses.map { it.id to it.name },
+            isSaving = careState.isSaving,
+            onDismiss = { addCareRecord = false },
+            onSave = { horseId, type, title, provider, nextDue, notes ->
+                careViewModel.create(horseId, type, title, provider, nextDue, notes, horses.map { it.id })
+                addCareRecord = false
             }
         )
         if (addEntry) EntryDialog(
