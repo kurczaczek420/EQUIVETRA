@@ -153,10 +153,15 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
     }
     var editingCareRecord by remember { mutableStateOf<CareRecord?>(null) }
 
-    LaunchedEffect(horses.map { it.id }, tab) {
-        if (tab == 4) trainingViewModel.refresh(horses.map { it.id })
-        if (tab == 5) careViewModel.refresh(horses.map { it.id })
+    LaunchedEffect(horses.map { it.id }) {
+        trainingViewModel.refresh(horses.map { it.id })
+        careViewModel.refresh(horses.map { it.id })
     }
+    val upcomingCare = careState.records
+        .filter { it.nextDueAtEpochMillis != null }
+        .sortedBy { it.nextDueAtEpochMillis }
+        .take(4)
+    val horseNamesById = remember(horses) { horses.associate { it.id to it.name } }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Night, surface = Panel, onSurface = TextMain)) {
         Scaffold(
@@ -216,6 +221,48 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                         }
                     }
                     item { InfoCard("PRIORYTET", "Dobrostan konia", "Aplikacja nie zastępuje weterynarza, trenera ani fizjoterapeuty.") }
+                    item {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = Panel),
+                            shape = RoundedCornerShape(18.dp)
+                        ) {
+                            Column(
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("TERMINARZ OPIEKI", color = Gold, style = MaterialTheme.typography.labelMedium)
+                                Text("Nadchodzące czynności", color = TextMain, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                if (careState.isLoading) {
+                                    CircularProgressIndicator(color = Gold)
+                                } else if (upcomingCare.isEmpty()) {
+                                    Text(
+                                        "Nie zapisano jeszcze kolejnych terminów. Dodaj je w zakładce Opieka, aby pojawiły się tutaj.",
+                                        color = Muted
+                                    )
+                                } else {
+                                    upcomingCare.forEach { record ->
+                                        val due = record.nextDueAtEpochMillis!!
+                                        val overdue = due < System.currentTimeMillis()
+                                        val date = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault())
+                                            .format(java.util.Date(due))
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                record.title,
+                                                color = TextMain,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                            Text(
+                                                "${horseNamesById[record.horseId] ?: "Koń niedostępny"} • $date",
+                                                color = Muted
+                                            )
+                                            if (overdue) Text("Termin minął — sprawdź i zaktualizuj wpis.", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    }
+                                }
+                                OutlinedButton(onClick = { tab = 5 }) { Text("Otwórz opiekę") }
+                            }
+                        }
+                    }
                     item {
                         Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
