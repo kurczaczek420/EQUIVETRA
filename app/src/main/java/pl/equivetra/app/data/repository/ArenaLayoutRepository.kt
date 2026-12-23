@@ -3,7 +3,7 @@ package pl.equivetra.app.data.repository
 import pl.equivetra.app.data.local.dao.ArenaLayoutDao
 import pl.equivetra.app.data.local.entity.ArenaLayoutEntity
 import pl.equivetra.app.domain.model.ArenaLayout
-import pl.equivetra.app.domain.validation.ArenaLayoutValidator
+import pl.equivetra.app.domain.model.ArenaLayoutValidator
 
 /** Offline-first persistence for user-authored arena plans. */
 class ArenaLayoutRepository(private val dao: ArenaLayoutDao) {
