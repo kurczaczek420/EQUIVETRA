@@ -42,6 +42,10 @@ import pl.equivetra.app.feature.care.CareViewModelFactory
 import pl.equivetra.app.feature.care.CareScreen
 import pl.equivetra.app.feature.care.CareRecordDialog
 import pl.equivetra.app.domain.model.TrainingSession
+import pl.equivetra.app.data.repository.ResearchSourceRepository
+import pl.equivetra.app.data.local.entity.ResearchSourceEntity
+import java.net.URI
+import java.util.UUID
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -79,7 +83,7 @@ class MainActivity : ComponentActivity() {
                     TrainingViewModelFactory(app.container)
                 )[TrainingViewModel::class.java]
                 val careViewModel = ViewModelProvider(this@MainActivity, CareViewModelFactory(app.container))[CareViewModel::class.java]
-                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel, trainingViewModel, careViewModel) }
+                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel, trainingViewModel, careViewModel, app.container.researchSourceRepository) }
             } catch (error: Exception) {
                 setContent {
                     MaterialTheme(colorScheme = darkColorScheme(
@@ -109,7 +113,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel, trainingViewModel: TrainingViewModel, careViewModel: CareViewModel) {
+private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel, trainingViewModel: TrainingViewModel, careViewModel: CareViewModel, researchRepository: ResearchSourceRepository) {
     val horseState by horseViewModel.uiState.collectAsState()
     val horses = horseState.horses
     val journalState by journalViewModel.uiState.collectAsState()
@@ -190,6 +194,15 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                         }
                     }
                     item { InfoCard("PRIORYTET", "Dobrostan konia", "Aplikacja nie zastępuje weterynarza, trenera ani fizjoterapeuty.") }
+                    item {
+                        ElevatedCard(onClick = { tab = 6 }, colors = CardDefaults.elevatedCardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("CENTRUM WIEDZY", color = Gold, style = MaterialTheme.typography.labelMedium)
+                                Text("Twoja biblioteka źródeł", color = TextMain, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                Text("Zapisuj własne materiały i wiarygodne źródła. Biblioteka zaczyna pusta.", color = Muted)
+                            }
+                        }
+                    }
                 }
                 1 -> Column(Modifier.fillMaxSize().padding(pad).padding(18.dp)) {
                     Text("Profile koni", color = TextMain, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -239,6 +252,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                     modifier = Modifier.padding(pad),
                     onDelete = { id -> trainingViewModel.delete(id, horses.map { it.id }) }
                 )
+                6 -> ResearchLibraryScreen(researchRepository, Modifier.padding(pad))
                 else -> CareScreen(
                     horses = horses.map { it.id to it.name },
                     state = careState,
@@ -495,6 +509,82 @@ private fun TrainingDialog(
                 enabled = selectedHorseId.isNotBlank() && riderId != null && !isSaving
             ) { Text(if (isSaving) "Zapisywanie…" else "Zapisz trening") }
         },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }
+    )
+}
+
+@Composable
+private fun ResearchLibraryScreen(repository: ResearchSourceRepository, modifier: Modifier = Modifier) {
+    var sources by remember { mutableStateOf<List<ResearchSourceEntity>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+    var showAdd by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    suspend fun refresh() {
+        isLoading = true
+        try { sources = repository.getAll(); error = null }
+        catch (e: Exception) { error = "Nie udało się odczytać biblioteki." }
+        finally { isLoading = false }
+    }
+    LaunchedEffect(repository) { refresh() }
+    Column(modifier.fillMaxSize().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(Modifier.weight(1f)) {
+                Text("Centrum wiedzy", color = TextMain, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text("Lokalna biblioteka materiałów i źródeł", color = Muted)
+            }
+            Button(onClick = { showAdd = true }) { Text("Dodaj") }
+        }
+        InfoCard("PRYWATNOŚĆ", "Dane pozostają na urządzeniu", "W tej wersji zapisujesz własne źródła. Wyszukiwanie internetowe i synchronizacja zostaną podłączone po wdrożeniu bezpiecznego uwierzytelniania.")
+        if (isLoading) CircularProgressIndicator(color = Gold)
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        if (sources.isEmpty() && !isLoading) Text("Biblioteka jest pusta. Dodaj pierwszy materiał, aby rozpocząć własną bazę wiedzy.", color = Muted)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(sources, key = { it.id }) { source ->
+                Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text(source.title, color = TextMain, fontWeight = FontWeight.Bold)
+                        Text(source.domain ?: source.url, color = Gold, style = MaterialTheme.typography.labelMedium)
+                        if (source.summary.isNotBlank()) Text(source.summary, color = Muted)
+                        TextButton(onClick = { scope.launch { repository.delete(source.id); refresh() } }) { Text("Usuń z biblioteki", color = Gold) }
+                    }
+                }
+            }
+        }
+    }
+    if (showAdd) ResearchSourceDialog(
+        onDismiss = { showAdd = false },
+        onSave = { title, url, summary ->
+            scope.launch {
+                try {
+                    val parsed = URI(url)
+                    repository.save(ResearchSourceEntity(UUID.randomUUID().toString(), title, url, parsed.host?.removePrefix("www."), summary, System.currentTimeMillis(), System.currentTimeMillis()))
+                    refresh()
+                    showAdd = false
+                } catch (e: Exception) { error = "Nie udało się zapisać źródła. Sprawdź adres HTTPS." }
+            }
+        }
+    )
+}
+
+@Composable
+private fun ResearchSourceDialog(onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
+    var title by remember { mutableStateOf("") }
+    var url by remember { mutableStateOf("") }
+    var summary by remember { mutableStateOf("") }
+    val validUrl = runCatching { URI(url.trim()) }.getOrNull()?.let { it.scheme == "https" && !it.host.isNullOrBlank() } == true
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Dodaj źródło") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(title, { title = it }, label = { Text("Tytuł materiału *") }, singleLine = true)
+                OutlinedTextField(url, { url = it }, label = { Text("Adres HTTPS *") }, singleLine = true)
+                OutlinedTextField(summary, { summary = it }, label = { Text("Notatka / streszczenie") }, minLines = 3)
+                Text("Zapisywane są wyłącznie materiały dodane świadomie przez Ciebie.", color = Muted, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = { Button(onClick = { onSave(title.trim(), url.trim(), summary.trim()) }, enabled = title.isNotBlank() && validUrl) { Text("Zapisz źródło") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }
     )
 }

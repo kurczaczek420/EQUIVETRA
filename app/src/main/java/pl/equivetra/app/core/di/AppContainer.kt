@@ -11,6 +11,7 @@ import pl.equivetra.app.data.repository.RoomActivityEntryRepository
 import pl.equivetra.app.data.repository.RoomHorseRepository
 import pl.equivetra.app.data.repository.RoomRiderRepository
 import pl.equivetra.app.data.repository.RoomTrainingRepository
+import pl.equivetra.app.data.repository.ResearchSourceRepository
 import pl.equivetra.app.domain.repository.CareRecordRepository
 import pl.equivetra.app.domain.repository.ActivityEntryRepository
 import pl.equivetra.app.domain.repository.HorseRepository
@@ -30,6 +31,7 @@ class AppContainer(private val context: Context) {
     val trainingRepository: TrainingRepository = RoomTrainingRepository(database.trainingSessionDao())
     val activityEntryRepository: ActivityEntryRepository = RoomActivityEntryRepository(database.activityEntryDao())
     val careRecordRepository: CareRecordRepository = RoomCareRecordRepository(database.careRecordDao())
+    val researchSourceRepository = ResearchSourceRepository(database.researchSourceDao())
 
     val createHorseProfile = CreateHorseProfile(horseRepository)
     val getHorseProfiles = GetHorseProfiles(horseRepository)
