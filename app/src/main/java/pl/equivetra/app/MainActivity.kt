@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -48,6 +49,7 @@ import pl.equivetra.app.feature.care.CareScreen
 import pl.equivetra.app.feature.care.CareRecordDialog
 import pl.equivetra.app.domain.model.TrainingSession
 import pl.equivetra.app.data.repository.ResearchSourceRepository
+import pl.equivetra.app.feature.equicourse.EquiCourseStudioScreen
 import pl.equivetra.app.data.local.entity.ResearchSourceEntity
 import java.net.URI
 import java.util.UUID
@@ -88,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     TrainingViewModelFactory(app.container)
                 )[TrainingViewModel::class.java]
                 val careViewModel = ViewModelProvider(this@MainActivity, CareViewModelFactory(app.container))[CareViewModel::class.java]
-                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel, trainingViewModel, careViewModel, app.container.researchSourceRepository) }
+                setContent { EquiVetra(this@MainActivity, horseViewModel, journalViewModel, riderViewModel, trainingViewModel, careViewModel, app.container.researchSourceRepository, app.container.arenaLayoutRepository) }
             } catch (error: Exception) {
                 setContent {
                     MaterialTheme(colorScheme = darkColorScheme(
@@ -118,7 +120,7 @@ class MainActivity : ComponentActivity() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel, trainingViewModel: TrainingViewModel, careViewModel: CareViewModel, researchRepository: ResearchSourceRepository) {
+private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalViewModel: JournalViewModel, riderViewModel: RiderViewModel, trainingViewModel: TrainingViewModel, careViewModel: CareViewModel, researchRepository: ResearchSourceRepository, arenaRepository: pl.equivetra.app.data.repository.ArenaLayoutRepository) {
     val horseState by horseViewModel.uiState.collectAsState()
     val horses = horseState.horses
     val journalState by journalViewModel.uiState.collectAsState()
@@ -177,8 +179,8 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
             },
             bottomBar = {
                 NavigationBar(containerColor = Panel) {
-                    val labels = listOf("Start", "Konie", "Dziennik", "Profil", "Trening", "Opieka")
-                    val icons = listOf(Icons.Default.Home, Icons.Default.Pets, Icons.Default.MenuBook, Icons.Default.Person, Icons.Default.FitnessCenter, Icons.Default.Favorite)
+                    val labels = listOf("Start", "Konie", "Dziennik", "Profil", "Trening", "Opieka", "Plac")
+                    val icons = listOf(Icons.Default.Home, Icons.Default.Pets, Icons.Default.MenuBook, Icons.Default.Person, Icons.Default.FitnessCenter, Icons.Default.Favorite, Icons.Default.Map)
                     labels.forEachIndexed { i, label ->
                         NavigationBarItem(
                             selected = tab == i,
@@ -282,6 +284,15 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                         }
                     }
                     item {
+                        ElevatedCard(onClick = { tab = 7 }, colors = CardDefaults.elevatedCardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("EQUICOURSE STUDIO", color = Gold, style = MaterialTheme.typography.labelMedium)
+                                Text("Projektuj układ placu", color = TextMain, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                Text("Rozmieszczaj przeszkody na planie 2D i zapisuj własne układy offline.", color = Muted)
+                            }
+                        }
+                    }
+                    item {
                         ElevatedCard(onClick = { tab = 6 }, colors = CardDefaults.elevatedCardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("CENTRUM WIEDZY", color = Gold, style = MaterialTheme.typography.labelMedium)
@@ -340,6 +351,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                     onDelete = { id -> trainingViewModel.delete(id, horses.map { it.id }) }
                 )
                 6 -> ResearchLibraryScreen(researchRepository, Modifier.padding(pad))
+                7 -> EquiCourseStudioScreen(arenaRepository, Modifier.padding(pad))
                 else -> CareScreen(
                     horses = horses.map { it.id to it.name },
                     state = careState,
@@ -406,7 +418,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
             AlertDialog(
                 onDismissRequest = { restoreCandidate = null },
                 title = { Text("Zastąpić obecne dane?") },
-                text = { Text("Przywrócenie kopii zastąpi wszystkie lokalne profile, konie, treningi, wpisy dziennika, rekordy opieki i źródła wiedzy. Operacja jest nieodwracalna bez osobnej kopii obecnych danych. Najpierw upewnij się, że masz aktualny eksport.") },
+                text = { Text("Przywrócenie kopii zastąpi wszystkie lokalne profile, konie, treningi, wpisy dziennika, rekordy opieki, źródła wiedzy i układy placów. Operacja jest nieodwracalna bez osobnej kopii obecnych danych. Najpierw upewnij się, że masz aktualny eksport.") },
                 confirmButton = {
                     Button(onClick = {
                         restoreCandidate = null
