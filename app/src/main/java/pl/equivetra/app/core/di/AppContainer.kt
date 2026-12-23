@@ -1,8 +1,12 @@
 package pl.equivetra.app.core.di
 
 import android.content.Context
+import android.net.Uri
+import pl.equivetra.app.data.local.LocalBackupExporter
 import pl.equivetra.app.data.local.DatabaseProvider
 import pl.equivetra.app.data.local.EquiVetraDatabase
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import pl.equivetra.app.data.local.LegacyHorseMigration
 import pl.equivetra.app.data.local.LegacyActivityMigration
 import pl.equivetra.app.data.local.LegacyRiderMigration
@@ -37,6 +41,8 @@ class AppContainer(private val context: Context) {
     val getHorseProfiles = GetHorseProfiles(horseRepository)
     val deleteHorseProfile = DeleteHorseProfile(horseRepository)
     val updateHorseProfile = UpdateHorseProfile(horseRepository)
+
+    suspend fun exportLocalBackup(destination: Uri) { LocalBackupExporter(database, context.contentResolver).export(destination) }
 
     suspend fun migrateLegacyHorseProfiles() { LegacyHorseMigration.run(context, database) }
     suspend fun migrateLegacyActivityEntries() { LegacyActivityMigration.run(context, database) }

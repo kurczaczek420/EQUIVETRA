@@ -3,6 +3,8 @@ package pl.equivetra.app
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -25,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import pl.equivetra.app.domain.model.CareRecord
@@ -129,6 +133,19 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
     var addEntry by remember { mutableStateOf(false) }
     var addTraining by remember { mutableStateOf(false) }
     var addCareRecord by remember { mutableStateOf(false) }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    val backupScope = rememberCoroutineScope()
+    val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) backupScope.launch {
+            backupStatus = "Przygotowywanie kopii…"
+            try {
+                withContext(Dispatchers.IO) { (context.applicationContext as EquiVetraApplication).container.exportLocalBackup(uri) }
+                backupStatus = "Kopia danych została zapisana. Przechowuj ją w bezpiecznym miejscu."
+            } catch (error: Exception) {
+                backupStatus = "Nie udało się utworzyć kopii. Oryginalne dane pozostały na urządzeniu."
+            }
+        }
+    }
     var editingCareRecord by remember { mutableStateOf<CareRecord?>(null) }
 
     LaunchedEffect(horses.map { it.id }, tab) {
@@ -194,6 +211,17 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                         }
                     }
                     item { InfoCard("PRIORYTET", "Dobrostan konia", "Aplikacja nie zastępuje weterynarza, trenera ani fizjoterapeuty.") }
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("BEZPIECZEŃSTWO DANYCH", color = Gold, style = MaterialTheme.typography.labelMedium)
+                                Text("Kopia zapasowa", color = TextMain, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                                Text("Eksportuj lokalne profile, treningi, dziennik, opiekę i bibliotekę wiedzy do pliku JSON. Plik pozostaje pod Twoją kontrolą.", color = Muted)
+                                Button(onClick = { backupLauncher.launch("equivetra-backup.json") }) { Text("Utwórz kopię danych") }
+                                backupStatus?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
+                            }
+                        }
+                    }
                     item {
                         ElevatedCard(onClick = { tab = 6 }, colors = CardDefaults.elevatedCardColors(containerColor = Panel), shape = RoundedCornerShape(18.dp)) {
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
