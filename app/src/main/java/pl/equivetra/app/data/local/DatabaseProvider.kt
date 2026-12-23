@@ -48,6 +48,29 @@ object DatabaseProvider {
         }
     }
 
+    private val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("""CREATE TABLE IF NOT EXISTS knowledge_sources (
+                id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL,
+                publisher TEXT NOT NULL, sourceType TEXT NOT NULL, publicationDate TEXT,
+                reviewedAtEpochMillis INTEGER NOT NULL, accessedAtEpochMillis INTEGER NOT NULL,
+                language TEXT NOT NULL, authorityTier TEXT NOT NULL, scopeNotes TEXT NOT NULL
+            )""")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_sources_authorityTier ON knowledge_sources(authorityTier)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_sources_reviewedAtEpochMillis ON knowledge_sources(reviewedAtEpochMillis)")
+            db.execSQL("""CREATE TABLE IF NOT EXISTS knowledge_rules (
+                id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, domain TEXT NOT NULL,
+                discipline TEXT, goalTags TEXT NOT NULL, horseFactors TEXT NOT NULL,
+                riderFactors TEXT NOT NULL, environmentFactors TEXT NOT NULL,
+                contraindicationTags TEXT NOT NULL, guidance TEXT NOT NULL,
+                sourceIds TEXT NOT NULL, confidenceScore REAL NOT NULL,
+                reviewState TEXT NOT NULL, updatedAtEpochMillis INTEGER NOT NULL
+            )""")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_rules_domain ON knowledge_rules(domain)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_rules_reviewState ON knowledge_rules(reviewState)")
+        }
+    }
+
     @Volatile
     private var instance: EquiVetraDatabase? = null
 
@@ -58,7 +81,7 @@ object DatabaseProvider {
                 EquiVetraDatabase::class.java,
                 "equivetra.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build()
                 .also { instance = it }
         }
