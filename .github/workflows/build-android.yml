@@ -31,12 +31,25 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
-      - name: Build APK
+      - name: Android static analysis
+        run: gradle --no-daemon --stacktrace lintDebug
+      - name: Run unit tests
+        run: gradle --no-daemon --stacktrace testDebugUnitTest
+      - name: Build universal debug APK
         run: gradle --no-daemon --stacktrace assembleDebug
+      - name: Record APK build metadata
+        run: |
+          mkdir -p build-metadata
+          cp app/build/outputs/apk/debug/output-metadata.json build-metadata/ 2>/dev/null || true
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > build-metadata/SHA256SUMS.txt
+          printf "commit=%s\n" "$GITHUB_SHA" > build-metadata/build-info.txt
+          printf "minSdk=23\ntargetSdk=35\ncompileSdk=35\n" >> build-metadata/build-info.txt
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: equivetra-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: equivetra-debug-apk-${{ github.sha }}
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            build-metadata/
           if-no-files-found: error
           retention-days: 14
