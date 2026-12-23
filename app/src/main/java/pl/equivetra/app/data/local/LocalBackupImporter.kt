@@ -22,7 +22,7 @@ class LocalBackupImporter(
 ) {
     private val tables = listOf(
         "horses", "rider_profiles", "training_sessions",
-        "activity_entries", "care_records", "research_sources"
+        "activity_entries", "care_records", "research_sources", "knowledge_sources", "knowledge_rules"
     )
     private val maxBytes = 20 * 1024 * 1024
     private val maxRows = 100_000
@@ -46,17 +46,24 @@ class LocalBackupImporter(
         val root = JSONObject(String(bytes, Charsets.UTF_8))
         require(root.optString("format") == "equivetra-local-backup") { "To nie jest kopia EQUIVETRA." }
         require(root.optInt("formatVersion", -1) == 1) { "Nieobsługiwana wersja formatu kopii." }
-        require(root.optInt("databaseVersion", -1) == 4) { "Kopia pochodzi z nieobsługiwanej wersji bazy." }
+        require(root.optInt("databaseVersion", -1) in 4..5) { "Kopia pochodzi z nieobsługiwanej wersji bazy." }
+        val backupDatabaseVersion = root.optInt("databaseVersion", -1)
         val tablesObject = root.optJSONObject("tables")
             ?: throw IllegalArgumentException("Brak sekcji tabel w kopii.")
-        require(tablesObject.keys().asSequence().toSet() == tables.toSet()) {
-            "Kopia musi zawierać komplet obsługiwanych tabel."
+        val legacyTables = tables.take(6).toSet()
+        val suppliedTables = tablesObject.keys().asSequence().toSet()
+        require(if (backupDatabaseVersion == 4) suppliedTables == legacyTables else suppliedTables == tables.toSet()) {
+            "Kopia musi zawierać komplet tabel zgodnych z jej wersją."
         }
 
         val sqlite = database.openHelper.writableDatabase
         val prepared = linkedMapOf<String, List<ContentValues>>()
         var totalRows = 0
         tables.forEach { table ->
+            if (backupDatabaseVersion == 4 && table in tables.drop(6)) {
+                prepared[table] = emptyList()
+                return@forEach
+            }
             val expectedColumns = readColumns(sqlite, table)
             val rows = tablesObject.getJSONArray(table)
             val parsedRows = ArrayList<ContentValues>(rows.length())
