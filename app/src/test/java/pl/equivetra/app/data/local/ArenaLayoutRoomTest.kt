@@ -7,6 +7,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -24,7 +25,7 @@ class ArenaLayoutRoomTest {
     @After fun closeDatabase() = database.close()
 
     @Test
-    fun persistsReadsAndDeletesLayoutUsingRoomConverter() {
+    fun persistsReadsAndDeletesLayoutUsingRoomConverter() = runBlocking {
         val obstacle = ArenaObstacle("o1", ObstacleKind.CAVALETTI, 0.4, 0.6, 37.0, 250, 40, 25, "Cavaletti")
         val layout = ArenaLayoutEntity("l1", "Plac", 2000, 4000, listOf(obstacle), 1234L)
         val dao = database.arenaLayoutDao()
