@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 import os
 import hmac
 import httpx
-from agent_team import TASK_TYPES, public_agent_catalog, run_agent_team
+from agent_team import TASK_TYPES, public_agent_catalog, run_agent_team, select_specialists
 
 app = FastAPI(title="EQUIVETRA API", version="0.5.1", description="Bezpieczny fundament usług dla pary jeździec–koń.")
 
@@ -52,15 +52,16 @@ async def agents_consult(payload: AgentConsultRequest, x_equivetra_api_key: str 
         raise HTTPException(status_code=401, detail="Brak prawidłowego klucza API.")
     if not payload.allow_external_processing:
         raise HTTPException(status_code=403, detail="Wymagana jest świadoma zgoda na przetwarzanie treści przez zewnętrzny model AI.")
-    if not os.getenv("OPENAI_API_KEY", "").strip():
-        raise HTTPException(status_code=503, detail="Dostawca modeli AI nie jest skonfigurowany.")
     try:
+        select_specialists(payload.task_type, payload.specialists)
+        if not os.getenv("OPENAI_API_KEY", "").strip():
+            raise HTTPException(status_code=503, detail="Dostawca modeli AI nie jest skonfigurowany.")
         return await run_agent_team(payload.objective, payload.task_type, payload.context, payload.specialists)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail="Dostawca modelu AI zwrócił błąd.") from exc
-    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
+    except (httpx.HTTPError, RuntimeError) as exc:
         raise HTTPException(status_code=502, detail="Nie udało się ukończyć analizy zespołowej AI.") from exc
 
 @app.post("/pair-context/preview")
