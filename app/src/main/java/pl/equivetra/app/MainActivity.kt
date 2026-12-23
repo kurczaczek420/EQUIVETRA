@@ -1,6 +1,7 @@
 package pl.equivetra.app
 
 import android.content.Context
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -134,6 +135,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
     var addTraining by remember { mutableStateOf(false) }
     var addCareRecord by remember { mutableStateOf(false) }
     var backupStatus by remember { mutableStateOf<String?>(null) }
+    var restoreCandidate by remember { mutableStateOf<Uri?>(null) }
     val backupScope = rememberCoroutineScope()
     val backupLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri != null) backupScope.launch {
@@ -145,6 +147,9 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                 backupStatus = "Nie udało się utworzyć kopii. Oryginalne dane pozostały na urządzeniu."
             }
         }
+    }
+    val restoreLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) restoreCandidate = uri
     }
     var editingCareRecord by remember { mutableStateOf<CareRecord?>(null) }
 
@@ -216,8 +221,9 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("BEZPIECZEŃSTWO DANYCH", color = Gold, style = MaterialTheme.typography.labelMedium)
                                 Text("Kopia zapasowa", color = TextMain, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                                Text("Eksportuj lokalne profile, treningi, dziennik, opiekę i bibliotekę wiedzy do pliku JSON. Plik pozostaje pod Twoją kontrolą.", color = Muted)
+                                Text("Eksportuj lub odtwórz lokalne profile, treningi, dziennik, opiekę i bibliotekę wiedzy. Plik pozostaje pod Twoją kontrolą.", color = Muted)
                                 Button(onClick = { backupLauncher.launch("equivetra-backup.json") }) { Text("Utwórz kopię danych") }
+                                OutlinedButton(onClick = { restoreLauncher.launch(arrayOf("application/json", "text/*")) }) { Text("Wybierz kopię do przywrócenia") }
                                 backupStatus?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall) }
                             }
                         }
@@ -342,6 +348,30 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
             val linkedHorseId = horses.firstOrNull { it.name.equals(horse, ignoreCase = true) }?.id
             journalViewModel.create(linkedHorseId, horse, type, note)
             addEntry = false
+        }
+        restoreCandidate?.let { source ->
+            AlertDialog(
+                onDismissRequest = { restoreCandidate = null },
+                title = { Text("Zastąpić obecne dane?") },
+                text = { Text("Przywrócenie kopii zastąpi wszystkie lokalne profile, konie, treningi, wpisy dziennika, rekordy opieki i źródła wiedzy. Operacja jest nieodwracalna bez osobnej kopii obecnych danych. Najpierw upewnij się, że masz aktualny eksport.") },
+                confirmButton = {
+                    Button(onClick = {
+                        restoreCandidate = null
+                        backupScope.launch {
+                            backupStatus = "Sprawdzanie i przywracanie kopii…"
+                            try {
+                                val count = withContext(Dispatchers.IO) {
+                                    (context.applicationContext as EquiVetraApplication).container.restoreLocalBackup(source)
+                                }
+                                backupStatus = "Przywrócono $count rekordów. Otwórz ponownie odpowiednie sekcje, aby odświeżyć widoki."
+                            } catch (error: Exception) {
+                                backupStatus = error.message ?: "Nie udało się przywrócić kopii. Dane nie zostały zmienione."
+                            }
+                        }
+                    }) { Text("Zastąp dane") }
+                },
+                dismissButton = { TextButton(onClick = { restoreCandidate = null }) { Text("Anuluj") } }
+            )
         }
     }
 }
