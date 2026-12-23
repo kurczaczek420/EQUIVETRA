@@ -19,10 +19,12 @@ import pl.equivetra.app.data.local.entity.TrainingSessionEntity
 import pl.equivetra.app.data.local.entity.ResearchSourceEntity
 import pl.equivetra.app.data.local.entity.KnowledgeSourceEntity
 import pl.equivetra.app.data.local.entity.KnowledgeRuleEntity
+import pl.equivetra.app.data.local.entity.ArenaLayoutEntity
+import pl.equivetra.app.data.local.dao.ArenaLayoutDao
 
 @Database(
-    entities = [HorseEntity::class, RiderEntity::class, TrainingSessionEntity::class, ActivityEntryEntity::class, CareRecordEntity::class, ResearchSourceEntity::class, KnowledgeSourceEntity::class, KnowledgeRuleEntity::class],
-    version = 5,
+    entities = [HorseEntity::class, RiderEntity::class, TrainingSessionEntity::class, ActivityEntryEntity::class, CareRecordEntity::class, ResearchSourceEntity::class, KnowledgeSourceEntity::class, KnowledgeRuleEntity::class, ArenaLayoutEntity::class],
+    version = 6,
     exportSchema = true
 )
 @TypeConverters(Converters::class)
@@ -35,4 +37,5 @@ abstract class EquiVetraDatabase : RoomDatabase() {
     abstract fun researchSourceDao(): ResearchSourceDao
     abstract fun knowledgeSourceDao(): KnowledgeSourceDao
     abstract fun knowledgeRuleDao(): KnowledgeRuleDao
+    abstract fun arenaLayoutDao(): ArenaLayoutDao
 }

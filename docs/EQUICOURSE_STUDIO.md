@@ -73,3 +73,7 @@ AI creates editable drafts and explanations, not authoritative setup instruction
 - No sample user records are created.
 - Unit tests cover valid and invalid examples.
 - Existing app CI remains green.
+
+
+## Local persistence (schema v6)
+Arena layouts are stored in the user's local Room database. Each layout stores metric dimensions and its obstacle collection as a typed JSON payload through a Room converter. Layout records are user-created only; the database does not preload sample arenas or obstacles. Schema migration 5→6 creates the new table and indexes without touching existing user tables. Local backup format databaseVersion 6 includes arena layouts; v4 and v5 backups remain importable and restore with an empty arena-layout table.

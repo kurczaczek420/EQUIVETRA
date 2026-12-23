@@ -108,6 +108,18 @@ object DatabaseProvider {
             )
     }
 
+    private val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("""CREATE TABLE IF NOT EXISTS arena_layouts (
+                id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL,
+                widthCm INTEGER NOT NULL, lengthCm INTEGER NOT NULL,
+                obstacles TEXT NOT NULL, updatedAtEpochMillis INTEGER NOT NULL
+            )""")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_arena_layouts_name ON arena_layouts(name)")
+            db.execSQL("CREATE INDEX IF NOT EXISTS index_arena_layouts_updatedAtEpochMillis ON arena_layouts(updatedAtEpochMillis)")
+        }
+    }
+
     private val KNOWLEDGE_BOOTSTRAP = object : androidx.room.RoomDatabase.Callback() {
         override fun onCreate(db: SupportSQLiteDatabase) {
             seedKnowledge(db)
@@ -124,7 +136,7 @@ object DatabaseProvider {
                 EquiVetraDatabase::class.java,
                 "equivetra.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .addCallback(KNOWLEDGE_BOOTSTRAP)
                 .build()
                 .also { instance = it }

@@ -22,7 +22,7 @@ class LocalBackupImporter(
 ) {
     private val tables = listOf(
         "horses", "rider_profiles", "training_sessions",
-        "activity_entries", "care_records", "research_sources", "knowledge_sources", "knowledge_rules"
+        "activity_entries", "care_records", "research_sources", "knowledge_sources", "knowledge_rules", "arena_layouts"
     )
     private val maxBytes = 20 * 1024 * 1024
     private val maxRows = 100_000
@@ -46,13 +46,19 @@ class LocalBackupImporter(
         val root = JSONObject(String(bytes, Charsets.UTF_8))
         require(root.optString("format") == "equivetra-local-backup") { "To nie jest kopia EQUIVETRA." }
         require(root.optInt("formatVersion", -1) == 1) { "Nieobsługiwana wersja formatu kopii." }
-        require(root.optInt("databaseVersion", -1) in 4..5) { "Kopia pochodzi z nieobsługiwanej wersji bazy." }
+        require(root.optInt("databaseVersion", -1) in 4..6) { "Kopia pochodzi z nieobsługiwanej wersji bazy." }
         val backupDatabaseVersion = root.optInt("databaseVersion", -1)
         val tablesObject = root.optJSONObject("tables")
             ?: throw IllegalArgumentException("Brak sekcji tabel w kopii.")
-        val legacyTables = tables.take(6).toSet()
+        val version4Tables = tables.take(6).toSet()
+        val version5Tables = tables.take(8).toSet()
         val suppliedTables = tablesObject.keys().asSequence().toSet()
-        require(if (backupDatabaseVersion == 4) suppliedTables == legacyTables else suppliedTables == tables.toSet()) {
+        val expectedTables = when (backupDatabaseVersion) {
+            4 -> version4Tables
+            5 -> version5Tables
+            else -> tables.toSet()
+        }
+        require(suppliedTables == expectedTables) {
             "Kopia musi zawierać komplet tabel zgodnych z jej wersją."
         }
 
@@ -60,7 +66,8 @@ class LocalBackupImporter(
         val prepared = linkedMapOf<String, List<ContentValues>>()
         var totalRows = 0
         tables.forEach { table ->
-            if (backupDatabaseVersion == 4 && table in tables.drop(6)) {
+            if ((backupDatabaseVersion == 4 && table in tables.drop(6)) ||
+                (backupDatabaseVersion == 5 && table == "arena_layouts")) {
                 prepared[table] = emptyList()
                 return@forEach
             }

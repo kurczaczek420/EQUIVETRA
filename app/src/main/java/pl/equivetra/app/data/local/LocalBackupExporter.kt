@@ -27,12 +27,13 @@ class LocalBackupExporter(
             "care_records",
             "research_sources",
             "knowledge_sources",
-            "knowledge_rules"
+            "knowledge_rules",
+            "arena_layouts"
         )
         val backup = JSONObject()
             .put("format", "equivetra-local-backup")
             .put("formatVersion", 1)
-            .put("databaseVersion", 5)
+            .put("databaseVersion", 6)
             .put("exportedAtEpochMillis", System.currentTimeMillis())
         val records = JSONObject()
 

@@ -55,7 +55,7 @@ Build a reliable horse-and-rider management product first. Add AI only where it 
 - [x] Fail-closed health readiness gate for exercise suggestions
 - [x] Domain models for metric 2D arena layouts and obstacles
 - [x] Deterministic arena geometry validation
-- [ ] Persist arena layouts and obstacles in Room
+- [x] Persist arena layouts and obstacles locally in Room (schema v6; legacy backups remain restorable)
 - [ ] Offline-first 2D canvas editor with drag, rotate, resize and snapping
 - [ ] Obstacle library, route sequencing and distance annotations
 - [ ] Exercise builder and training-plan composer
