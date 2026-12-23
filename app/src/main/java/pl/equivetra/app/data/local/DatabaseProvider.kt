@@ -68,12 +68,11 @@ object DatabaseProvider {
             )""")
             db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_rules_domain ON knowledge_rules(domain)")
             db.execSQL("CREATE INDEX IF NOT EXISTS index_knowledge_rules_reviewState ON knowledge_rules(reviewState)")
+            seedKnowledge(db)
         }
     }
 
-    private val KNOWLEDGE_BOOTSTRAP = object : androidx.room.RoomDatabase.Callback() {
-        override fun onCreate(db: SupportSQLiteDatabase) {
-            // Curated reference content only. No fictional horse, rider or training records.
+    private fun seedKnowledge(db: SupportSQLiteDatabase) {
             val now = System.currentTimeMillis()
             db.execSQL(
                 "INSERT OR IGNORE INTO knowledge_sources VALUES (?,?,?,?,?,?,?,?,?,?,?)",
@@ -107,6 +106,11 @@ object DatabaseProvider {
                 "INSERT OR IGNORE INTO knowledge_rules VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                 arrayOf("learning-welfare", "Uczenie z poszanowaniem dobrostanu", "LEARNING", null, "[\"learning\",\"behavior\"]", "[\"temperament\",\"sensory_capacity\",\"stress_signals\"]", "[\"handling_skill\"]", "[\"environment_stress\"]", "[\"fear_response\",\"distress\",\"pain\"]", "Metody szkolenia powinny uwzględniać sposób uczenia się koni oraz ich stan emocjonalny i fizyczny. Przy oznakach silnego stresu dostosuj lub przerwij podejście. Zakres źródła IAHAIO dotyczy usług z udziałem koni i wymaga ostrożnego stosowania poza tym obszarem.", "[\"iahaio-equine-guidelines\"]", 0.78, "NEEDS_REVIEW", now)
             )
+    }
+
+    private val KNOWLEDGE_BOOTSTRAP = object : androidx.room.RoomDatabase.Callback() {
+        override fun onCreate(db: SupportSQLiteDatabase) {
+            seedKnowledge(db)
         }
     }
 
