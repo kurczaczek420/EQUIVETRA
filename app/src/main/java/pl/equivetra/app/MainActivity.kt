@@ -157,10 +157,11 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
         trainingViewModel.refresh(horses.map { it.id })
         careViewModel.refresh(horses.map { it.id })
     }
-    val upcomingCare = careState.records
-        .filter { it.nextDueAtEpochMillis != null }
-        .sortedBy { it.nextDueAtEpochMillis }
-        .take(4)
+    val upcomingCare = buildCareSchedule(
+        records = careState.records,
+        now = java.time.Instant.now(),
+        zoneId = ZoneId.systemDefault()
+    )
     val horseNamesById = remember(horses) { horses.associate { it.id to it.name } }
 
     MaterialTheme(colorScheme = darkColorScheme(primary = Gold, background = Night, surface = Panel, onSurface = TextMain)) {
@@ -240,11 +241,12 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                                         color = Muted
                                     )
                                 } else {
-                                    upcomingCare.forEach { record ->
+                                    upcomingCare.forEach { item ->
+                                        val record = item.record
                                         val due = record.nextDueAtEpochMillis!!
-                                        val overdue = due < System.currentTimeMillis()
-                                        val date = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault())
-                                            .format(java.util.Date(due))
+                                        val date = java.time.Instant.ofEpochMilli(due)
+                                            .atZone(ZoneId.systemDefault())
+                                            .format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
                                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
                                                 record.title,
@@ -255,7 +257,11 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                                                 "${horseNamesById[record.horseId] ?: "Koń niedostępny"} • $date",
                                                 color = Muted
                                             )
-                                            if (overdue) Text("Termin minął — sprawdź i zaktualizuj wpis.", color = MaterialTheme.colorScheme.error)
+                                            when (item.status) {
+                                                CareDueStatus.OVERDUE -> Text("Termin minął — sprawdź i zaktualizuj wpis.", color = MaterialTheme.colorScheme.error)
+                                                CareDueStatus.DUE_TODAY -> Text("Termin przypada dzisiaj.", color = Gold)
+                                                CareDueStatus.UPCOMING -> Text("Zaplanowane.", color = Muted)
+                                            }
                                         }
                                     }
                                 }
