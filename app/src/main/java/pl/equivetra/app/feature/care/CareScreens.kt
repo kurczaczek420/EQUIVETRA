@@ -1,5 +1,7 @@
 package pl.equivetra.app.feature.care
 
+import pl.equivetra.app.domain.model.CareRecord
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items

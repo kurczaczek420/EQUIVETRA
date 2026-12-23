@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import pl.equivetra.app.domain.model.CareRecord
 import pl.equivetra.app.domain.model.HorseProfile
 import pl.equivetra.app.feature.horses.HorseViewModel
 import pl.equivetra.app.feature.horses.HorseViewModelFactory
@@ -124,7 +125,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
     var addEntry by remember { mutableStateOf(false) }
     var addTraining by remember { mutableStateOf(false) }
     var addCareRecord by remember { mutableStateOf(false) }
-    var editingCareRecord by remember { mutableStateOf<pl.equivetra.app.domain.model.CareRecord?>(null) }
+    var editingCareRecord by remember { mutableStateOf<CareRecord?>(null) }
 
     LaunchedEffect(horses.map { it.id }, tab) {
         if (tab == 4) trainingViewModel.refresh(horses.map { it.id })
