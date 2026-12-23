@@ -47,6 +47,7 @@ fun EquiCourseStudioScreen(repository: ArenaLayoutRepository, modifier: Modifier
     val redo = remember { mutableStateListOf<List<ArenaObstacle>>() }
     var selectedId by remember { mutableStateOf<String?>(null) }
     var editingId by remember { mutableStateOf<String?>(null) }
+    var draftId by remember { mutableStateOf(UUID.randomUUID().toString()) }
     var snapToGrid by remember { mutableStateOf(true) }
     var measureMode by remember { mutableStateOf(false) }
     var measureStart by remember { mutableStateOf<Pair<Double, Double>?>(null) }
@@ -114,7 +115,7 @@ fun EquiCourseStudioScreen(repository: ArenaLayoutRepository, modifier: Modifier
 
     val widthCm = (widthText.toDoubleOrNull()?.times(100.0) ?: 0.0).roundToInt()
     val lengthCm = (lengthText.toDoubleOrNull()?.times(100.0) ?: 0.0).roundToInt()
-    val current = ArenaLayout(editingId ?: "draft", name, widthCm, lengthCm, obstacles.toList())
+    val current = ArenaLayout(editingId ?: draftId, name, widthCm, lengthCm, obstacles.toList())
     val validation = ArenaLayoutValidator.validate(current)
     val selected = obstacles.firstOrNull { it.id == selectedId }
 
@@ -189,7 +190,7 @@ fun EquiCourseStudioScreen(repository: ArenaLayoutRepository, modifier: Modifier
                 .heightIn(max = 340.dp)
                 .aspectRatio((widthCm.toFloat() / lengthCm.coerceAtLeast(1)).coerceIn(0.25f, 4f))
                 .background(ArenaSurface, RoundedCornerShape(12.dp))
-                .pointerInput(obstacles.toList(), measureMode, widthCm, lengthCm) {
+                .pointerInput(measureMode, widthCm, lengthCm) {
                     detectTapGestures { point ->
                         val xRatio = (point.x / size.width).toDouble()
                         val yRatio = (point.y / size.height).toDouble()
@@ -215,7 +216,7 @@ fun EquiCourseStudioScreen(repository: ArenaLayoutRepository, modifier: Modifier
                         }
                     }
                 }
-                .pointerInput(obstacles.toList(), measureMode, snapToGrid, widthCm, lengthCm) {
+                .pointerInput(measureMode, snapToGrid, widthCm, lengthCm) {
                     detectDragGestures(
                         onDragStart = { point ->
                             if (!measureMode) {
@@ -240,9 +241,16 @@ fun EquiCourseStudioScreen(repository: ArenaLayoutRepository, modifier: Modifier
                                     x = ((x * widthCm / 100.0).roundToInt() * 100.0 / widthCm)
                                     y = ((y * lengthCm / 100.0).roundToInt() * 100.0 / lengthCm)
                                 }
+                                val radians = Math.toRadians(old.rotationDegrees)
+                                val halfWidth = (kotlin.math.abs(kotlin.math.cos(radians)) * old.widthCm +
+                                    kotlin.math.abs(kotlin.math.sin(radians)) * old.depthCm) / 2.0
+                                val halfDepth = (kotlin.math.abs(kotlin.math.sin(radians)) * old.widthCm +
+                                    kotlin.math.abs(kotlin.math.cos(radians)) * old.depthCm) / 2.0
+                                val minX = (halfWidth / widthCm).coerceAtMost(0.5)
+                                val minY = (halfDepth / lengthCm).coerceAtMost(0.5)
                                 obstacles[index] = old.copy(
-                                    centerXRatio = x.coerceIn(0.0, 1.0),
-                                    centerYRatio = y.coerceIn(0.0, 1.0)
+                                    centerXRatio = x.coerceIn(minX, 1.0 - minX),
+                                    centerYRatio = y.coerceIn(minY, 1.0 - minY)
                                 )
                             }
                         }
@@ -278,7 +286,7 @@ fun EquiCourseStudioScreen(repository: ArenaLayoutRepository, modifier: Modifier
             }
         }
         Text(
-            if (measureMode) "Tryb pomiaru: wskaż dwa punkty na placu." else "Dotknij przeszkodę, aby ją wybrać. Przeciągnij palcem, aby ją przesunąć.",
+            if (measureMode) "Tryb pomiaru: wskaż dwa punkty na placu." else "Dotknij przeszkodę, aby ją wybrać. Strzałka pokazuje orientację elementu.",
             color = StudioMuted, style = MaterialTheme.typography.bodySmall
         )
         measurement?.let { Text(it, color = StudioGold, fontWeight = FontWeight.SemiBold) }
@@ -298,28 +306,26 @@ fun EquiCourseStudioScreen(repository: ArenaLayoutRepository, modifier: Modifier
                     selectedId = null
                 }, modifier = Modifier.weight(1f)) { Text("Usuń") }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = selected.widthCm.toString(),
-                    onValueChange = { raw ->
-                        val value = raw.toIntOrNull()
-                        val index = obstacles.indexOfFirst { it.id == selected.id }
-                        if (value != null && value > 0 && index >= 0) obstacles[index] = selected.copy(widthCm = value)
-                    },
-                    label = { Text("Szerokość cm") }, modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true
-                )
-                OutlinedTextField(
-                    value = selected.depthCm.toString(),
-                    onValueChange = { raw ->
-                        val value = raw.toIntOrNull()
-                        val index = obstacles.indexOfFirst { it.id == selected.id }
-                        if (value != null && value > 0 && index >= 0) obstacles[index] = selected.copy(depthCm = value)
-                    },
-                    label = { Text("Głębokość cm") }, modifier = Modifier.weight(1f),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true
-                )
-            }
+            Text("Szerokość: " + selected.widthCm + " cm", color = StudioMuted)
+            Slider(
+                value = selected.widthCm.toFloat().coerceIn(50f, 800f),
+                onValueChange = { value ->
+                    rememberUndo()
+                    val index = obstacles.indexOfFirst { it.id == selected.id }
+                    if (index >= 0) obstacles[index] = selected.copy(widthCm = value.roundToInt())
+                },
+                valueRange = 50f..800f
+            )
+            Text("Głębokość: " + selected.depthCm + " cm", color = StudioMuted)
+            Slider(
+                value = selected.depthCm.toFloat().coerceIn(10f, 500f),
+                onValueChange = { value ->
+                    rememberUndo()
+                    val index = obstacles.indexOfFirst { it.id == selected.id }
+                    if (index >= 0) obstacles[index] = selected.copy(depthCm = value.roundToInt())
+                },
+                valueRange = 10f..500f
+            )
         }
         Button(
             onClick = {
@@ -345,6 +351,7 @@ fun EquiCourseStudioScreen(repository: ArenaLayoutRepository, modifier: Modifier
                 lengthText = "40"
                 replaceItems(emptyList())
                 editingId = null
+                draftId = UUID.randomUUID().toString()
                 selectedId = null
                 undo.clear()
                 redo.clear()
