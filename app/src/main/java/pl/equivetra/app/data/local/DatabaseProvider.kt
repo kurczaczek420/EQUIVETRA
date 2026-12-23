@@ -108,7 +108,7 @@ object DatabaseProvider {
             )
     }
 
-    private val MIGRATION_5_6 = object : Migration(5, 6) {
+    internal val MIGRATION_5_6 = object : Migration(5, 6) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("""CREATE TABLE IF NOT EXISTS arena_layouts (
                 id TEXT NOT NULL PRIMARY KEY, name TEXT NOT NULL,
@@ -126,6 +126,8 @@ object DatabaseProvider {
         }
     }
 
+    internal val ALL_MIGRATIONS = listOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+
     @Volatile
     private var instance: EquiVetraDatabase? = null
 
@@ -136,7 +138,7 @@ object DatabaseProvider {
                 EquiVetraDatabase::class.java,
                 "equivetra.db"
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(*ALL_MIGRATIONS.toTypedArray())
                 .addCallback(KNOWLEDGE_BOOTSTRAP)
                 .build()
                 .also { instance = it }

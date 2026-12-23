@@ -30,11 +30,12 @@ class LocalBackupImporterTest {
     fun importsV4V5V6AndPreservesTablesAbsentFromOlderBackup() = runBlocking {
         val sqlite = database.openHelper.writableDatabase
         sqlite.execSQL("INSERT INTO horses VALUES ('existing', 'Existing', NULL, NULL, NULL, NULL, NULL, NULL, 1, 1)")
-        val seededSources = database.knowledgeSourceDao().getAll().size
+        sqlite.execSQL("INSERT INTO knowledge_sources VALUES ('source-keep', 'Keep', 'https://example.org', 'Test', 'GUIDE', NULL, 1, 1, 'en', 'TIER_2', 'test')")
+        val seededSources = scalarCount("knowledge_sources")
 
         restore(backup(4, true))
         assertEquals("restored", horseName("horse-v4"))
-        assertEquals(seededSources, database.knowledgeSourceDao().getAll().size)
+        assertEquals(seededSources, scalarCount("knowledge_sources"))
 
         restore(backup(5, true))
         assertEquals("restored", horseName("horse-v5"))
@@ -72,6 +73,13 @@ class LocalBackupImporterTest {
             LocalBackupImporter(database, context.contentResolver) {
                 ByteArrayInputStream(json.toByteArray(Charsets.UTF_8))
             }.restore(uri)
+        }
+    }
+
+    private fun scalarCount(table: String): Int {
+        database.openHelper.writableDatabase.query("SELECT COUNT(*) FROM " + table).use { cursor ->
+            cursor.moveToFirst()
+            return cursor.getInt(0)
         }
     }
 

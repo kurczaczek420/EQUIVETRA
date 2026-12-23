@@ -14,11 +14,12 @@ import java.io.ByteArrayOutputStream
 
 /**
  * Validates the complete backup before touching the database, then replaces all
- * supported user tables atomically. No arbitrary table names or SQL are accepted.
+ * tables represented by the backup atomically. Newer tables absent from an older backup are preserved.
  */
 class LocalBackupImporter(
     private val database: EquiVetraDatabase,
-    private val contentResolver: ContentResolver
+    private val contentResolver: ContentResolver,
+    private val inputStreamProvider: ((Uri) -> java.io.InputStream?)? = null
 ) {
     private val tables = listOf(
         "horses", "rider_profiles", "training_sessions",
@@ -28,7 +29,7 @@ class LocalBackupImporter(
     private val maxRows = 100_000
 
     suspend fun restore(source: Uri): Int = withContext(Dispatchers.IO) {
-        val input = contentResolver.openInputStream(source)
+        val input = inputStreamProvider?.invoke(source) ?: contentResolver.openInputStream(source)
             ?: throw IllegalArgumentException("Nie można otworzyć wybranego pliku.")
         val bytes = input.use { stream ->
             val output = ByteArrayOutputStream()
@@ -61,16 +62,13 @@ class LocalBackupImporter(
         require(suppliedTables == expectedTables) {
             "Kopia musi zawierać komplet tabel zgodnych z jej wersją."
         }
+        // A backup cannot describe tables introduced later; preserve those records.
+        val importTables = tables.filter { it in expectedTables }
 
         val sqlite = database.openHelper.writableDatabase
         val prepared = linkedMapOf<String, List<ContentValues>>()
         var totalRows = 0
-        tables.forEach { table ->
-            if ((backupDatabaseVersion == 4 && table in tables.drop(6)) ||
-                (backupDatabaseVersion == 5 && table == "arena_layouts")) {
-                prepared[table] = emptyList()
-                return@forEach
-            }
+        importTables.forEach { table ->
             val expectedColumns = readColumns(sqlite, table)
             val rows = tablesObject.getJSONArray(table)
             val parsedRows = ArrayList<ContentValues>(rows.length())
@@ -96,8 +94,8 @@ class LocalBackupImporter(
 
         sqlite.beginTransaction()
         try {
-            tables.asReversed().forEach { table -> sqlite.delete(table, null, null) }
-            tables.forEach { table ->
+            importTables.asReversed().forEach { table -> sqlite.delete(table, null, null) }
+            importTables.forEach { table ->
                 prepared.getValue(table).forEach { values ->
                     val inserted = sqlite.insert(table, SQLiteDatabase.CONFLICT_ABORT, values)
                     check(inserted != -1L) { "Nie udało się odtworzyć tabeli $table." }
