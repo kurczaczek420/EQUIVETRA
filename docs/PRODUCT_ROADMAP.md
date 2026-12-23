@@ -51,6 +51,17 @@ Build a reliable horse-and-rider management product first. Add AI only where it 
 - Competition calendar and rules updates from official federations
 - Nutrition support based on complete feed and forage data, with professional review
 
+## Stage 6 — EquiCourse Studio (new priority)
+- [ ] Offline-first 2D arena editor with metric dimensions and normalized obstacle coordinates
+- [ ] Obstacle library with configurable type, dimensions, orientation, labels and notes
+- [ ] Course route sequencing, approach direction, distance annotations and multiple layout variants
+- [ ] Exercise builder: goals, phases, duration, repetitions, rest, equipment and coach notes
+- [ ] Training-plan composer linking warm-up, exercises, breaks, cool-down and session reflection
+- [ ] Local multimedia attachments with explicit per-item sharing consent
+- [ ] Human review workflow and transparent validation warnings
+- [ ] AI-assisted drafting with structured output, source tracking and deterministic validation
+- [ ] Later: image annotation, video review, overlays and validated motion analysis
+
 ## Non-negotiable quality gates
 - No fabricated sources, diagnoses, credentials or test results
 - No AI-generated veterinary treatment instructions

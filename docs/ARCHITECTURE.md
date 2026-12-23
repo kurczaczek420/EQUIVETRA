@@ -16,6 +16,15 @@ UI event -> ViewModel -> repository contract -> Room DAO. The UI does not issue 
 ## Product boundaries
 Training sessions are distinct from general journal entries. A session stores date/time, duration, discipline, intensity, objectives and notes. The journal stores general observations and activity notes.
 
+## EquiCourse Studio — planned architecture
+- Domain-first, offline-capable course and exercise models; no preloaded user records.
+- 2D arena geometry uses normalized coordinates (0.0–1.0) independent of screen size, with arena dimensions stored in metres for measurement conversion.
+- Obstacles, route steps, exercise phases, training plans and media references are separate concepts; a course layout can be revised into named variants without overwriting the original.
+- The editor renders vector geometry locally. Media files are referenced by app-managed content URIs and metadata; binary media is not embedded in Room rows.
+- AI may propose structured drafts only. A deterministic local validator checks schema, references and geometric bounds; it does not certify that a course is safe or suitable.
+- Approval is an explicit human action. AI cannot publish a draft as coach-approved or silently change an existing plan.
+- Future persistence requires a Room migration and corresponding backup export/import format migration before release.
+
 ## Planned architecture
 Feature-oriented boundaries for health records, nutrition, care, knowledge and pair intelligence. The care-history MVP stores user-entered events and optional due dates; it does not diagnose or prescribe treatment. Remote sync, authentication and AI orchestration require separate security and privacy design before implementation.
 
