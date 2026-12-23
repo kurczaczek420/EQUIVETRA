@@ -1,6 +1,7 @@
 package pl.equivetra.app.data.local
 
 import android.content.ContentResolver
+import android.database.sqlite.SQLiteDatabase
 import android.net.Uri
 import android.content.ContentValues
 import android.util.Base64
@@ -69,7 +70,7 @@ class LocalBackupImporter(
                 val values = ContentValues()
                 expectedColumns.forEach { column ->
                     val value = row.get(column.name)
-                    require(!column.notNull || value != JSONObject.NULL) {
+                    require((!column.notNull && !column.primaryKey) || value != JSONObject.NULL) {
                         "Brak wymaganej wartości w tabeli $table."
                     }
                     putValue(values, column, value, table)
@@ -84,7 +85,7 @@ class LocalBackupImporter(
             tables.asReversed().forEach { table -> sqlite.delete(table, null, null) }
             tables.forEach { table ->
                 prepared.getValue(table).forEach { values ->
-                    val inserted = sqlite.insert(table, SupportSQLiteDatabase.CONFLICT_ABORT, values)
+                    val inserted = sqlite.insert(table, SQLiteDatabase.CONFLICT_ABORT, values)
                     check(inserted != -1L) { "Nie udało się odtworzyć tabeli $table." }
                 }
             }
