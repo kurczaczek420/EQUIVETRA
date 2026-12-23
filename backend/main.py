@@ -74,8 +74,13 @@ def pair_context_preview(payload: PairAssessmentRequest):
             "safety_note": "To nie jest diagnozą ani indywidualną poradą weterynaryjną lub trenerską."}
 
 @app.post("/knowledge/search")
-async def knowledge_search(payload: KnowledgeSearchRequest):
+async def knowledge_search(payload: KnowledgeSearchRequest, x_equivetra_api_key: str | None = Header(default=None)):
     """Search public web sources; private user records are never sent to the provider."""
+    expected_key = os.getenv("EQUIVETRA_API_KEY", "").strip()
+    if not expected_key:
+        raise HTTPException(status_code=503, detail="Usługa wyszukiwania nie jest skonfigurowana.")
+    if not x_equivetra_api_key or not hmac.compare_digest(x_equivetra_api_key, expected_key):
+        raise HTTPException(status_code=401, detail="Brak prawidłowego klucza API.")
     api_key = os.getenv("TAVILY_API_KEY")
     if not api_key:
         raise HTTPException(status_code=503, detail="Wyszukiwanie internetowe nie jest skonfigurowane.")

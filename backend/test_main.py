@@ -13,9 +13,16 @@ def test_pair_preview_requires_user_supplied_payload():
     response = client.post("/pair-context/preview", json={})
     assert response.status_code == 422
 
-def test_knowledge_search_requires_configured_provider(monkeypatch):
-    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+def test_knowledge_search_requires_authentication(monkeypatch):
+    monkeypatch.setenv("EQUIVETRA_API_KEY", "server-secret")
     response = client.post("/knowledge/search", json={"query": "koń regeneracja"})
+    assert response.status_code == 401
+
+def test_knowledge_search_requires_configured_provider(monkeypatch):
+    monkeypatch.setenv("EQUIVETRA_API_KEY", "server-secret")
+    monkeypatch.delenv("TAVILY_API_KEY", raising=False)
+    response = client.post("/knowledge/search", headers={"X-Equivetra-API-Key": "server-secret"},
+        json={"query": "koń regeneracja"})
     assert response.status_code == 503
 
 def test_knowledge_search_validates_query():
