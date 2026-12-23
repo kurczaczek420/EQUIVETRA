@@ -124,6 +124,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
     var addEntry by remember { mutableStateOf(false) }
     var addTraining by remember { mutableStateOf(false) }
     var addCareRecord by remember { mutableStateOf(false) }
+    var editingCareRecord by remember { mutableStateOf<pl.equivetra.app.domain.model.CareRecord?>(null) }
 
     LaunchedEffect(horses.map { it.id }, tab) {
         if (tab == 4) trainingViewModel.refresh(horses.map { it.id })
@@ -241,6 +242,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                     horses = horses.map { it.id to it.name },
                     state = careState,
                     modifier = Modifier.padding(pad),
+                    onEdit = { record -> editingCareRecord = record },
                     onDelete = { id -> careViewModel.delete(id, horses.map { it.id }) }
                 )
             }
@@ -269,6 +271,16 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
             onSave = { horseId, duration, discipline, intensity, objectives, notes ->
                 trainingViewModel.create(horseId, riderId.orEmpty(), duration, discipline, intensity, objectives, notes, horses.map { it.id })
                 addTraining = false
+            }
+        )
+        if (editingCareRecord != null) CareRecordDialog(
+            horses = horses.map { it.id to it.name },
+            isSaving = careState.isSaving,
+            initial = editingCareRecord,
+            onDismiss = { editingCareRecord = null },
+            onSave = { horseId, type, title, provider, nextDue, notes ->
+                editingCareRecord?.let { careViewModel.update(it, type, title, provider, nextDue, notes, horses.map { horse -> horse.id }) }
+                editingCareRecord = null
             }
         )
         if (addCareRecord) CareRecordDialog(

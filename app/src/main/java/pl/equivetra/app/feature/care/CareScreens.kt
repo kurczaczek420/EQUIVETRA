@@ -20,7 +20,7 @@ private val MainText = Color(0xFFE7E5DE)
 private val recordTypes = listOf("Weterynarz", "Szczepienie", "Odrobaczanie", "Kowal", "Stomatolog", "Kondycja i masa ciała", "Pielęgnacja", "Inne")
 
 @Composable
-fun CareScreen(horses: List<Pair<String, String>>, state: CareUiState, modifier: Modifier = Modifier, onDelete: (String) -> Unit) {
+fun CareScreen(horses: List<Pair<String, String>>, state: CareUiState, modifier: Modifier = Modifier, onEdit: (CareRecord) -> Unit, onDelete: (String) -> Unit) {
     val names = remember(horses) { horses.toMap() }
     Column(modifier.fillMaxSize().padding(18.dp)) {
         Text("Zdrowie i opieka", color = MainText, style = MaterialTheme.typography.headlineSmall)
@@ -40,7 +40,10 @@ fun CareScreen(horses: List<Pair<String, String>>, state: CareUiState, modifier:
                         record.provider?.let { Text("Specjalista: $it", color = Muted) }
                         record.nextDueAtEpochMillis?.let { Text("Kolejny termin: " + dateText(it), color = Muted) }
                         record.notes?.let { if (it.isNotBlank()) Text(it, color = Muted) }
-                        TextButton(onClick = { onDelete(record.id) }, enabled = !state.isSaving) { Text("Usuń wpis", color = Gold) }
+                        Row {
+                            TextButton(onClick = { onEdit(record) }, enabled = !state.isSaving) { Text("Edytuj", color = Gold) }
+                            TextButton(onClick = { onDelete(record.id) }, enabled = !state.isSaving) { Text("Usuń", color = Gold) }
+                        }
                     }
                 }
             }
@@ -49,21 +52,21 @@ fun CareScreen(horses: List<Pair<String, String>>, state: CareUiState, modifier:
 }
 
 @Composable
-fun CareRecordDialog(horses: List<Pair<String, String>>, isSaving: Boolean, onDismiss: () -> Unit,
+fun CareRecordDialog(horses: List<Pair<String, String>>, isSaving: Boolean, initial: CareRecord? = null, onDismiss: () -> Unit,
     onSave: (String, String, String, String?, Long?, String?) -> Unit) {
-    var horseId by remember(horses) { mutableStateOf(horses.firstOrNull()?.first.orEmpty()) }
+    var horseId by remember(horses, initial?.id) { mutableStateOf(initial?.horseId ?: horses.firstOrNull()?.first.orEmpty()) }
     var horseMenu by remember { mutableStateOf(false) }
-    var type by remember { mutableStateOf(recordTypes.first()) }
+    var type by remember(initial?.id) { mutableStateOf(initial?.recordType ?: recordTypes.first()) }
     var typeMenu by remember { mutableStateOf(false) }
-    var title by remember { mutableStateOf("") }
-    var provider by remember { mutableStateOf("") }
-    var dueText by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+    var title by remember(initial?.id) { mutableStateOf(initial?.title.orEmpty()) }
+    var provider by remember(initial?.id) { mutableStateOf(initial?.provider.orEmpty()) }
+    var dueText by remember(initial?.id) { mutableStateOf(initial?.nextDueAtEpochMillis?.let(::dateText).orEmpty()) }
+    var notes by remember(initial?.id) { mutableStateOf(initial?.notes.orEmpty()) }
     val horseName = horses.firstOrNull { it.first == horseId }?.second.orEmpty()
     val due = dueText.trim().takeIf { it.isNotBlank() }?.let(::parseDate)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nowy wpis opieki") },
+        title = { Text(if (initial == null) "Nowy wpis opieki" else "Edytuj wpis opieki") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Box {
@@ -88,7 +91,7 @@ fun CareRecordDialog(horses: List<Pair<String, String>>, isSaving: Boolean, onDi
         confirmButton = {
             Button(onClick = { onSave(horseId, type, title.trim(), provider.trim().ifBlank { null }, due, notes.trim().ifBlank { null }) },
                 enabled = horseId.isNotBlank() && title.isNotBlank() && !isSaving && (dueText.isBlank() || due != null)) {
-                Text(if (isSaving) "Zapisywanie…" else "Zapisz wpis")
+                Text(if (isSaving) "Zapisywanie…" else if (initial == null) "Zapisz wpis" else "Zapisz zmiany")
             }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }

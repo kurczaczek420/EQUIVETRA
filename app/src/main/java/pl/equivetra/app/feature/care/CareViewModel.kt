@@ -28,6 +28,17 @@ class CareViewModel(private val repository: CareRecordRepository) : ViewModel() 
    } catch (e: Exception) { _uiState.value = _uiState.value.copy(isSaving = false, errorMessage = "Nie udało się zapisać wpisu.") }
   }
  }
+ fun update(record: CareRecord, type: String, title: String, provider: String?, nextDue: Long?, notes: String?, horseIds: List<String>) {
+  if (_uiState.value.isSaving || title.isBlank()) return
+  viewModelScope.launch {
+   _uiState.value = _uiState.value.copy(isSaving = true, errorMessage = null)
+   try {
+    repository.save(record.copy(recordType = type, title = title.trim(), provider = provider?.trim()?.ifBlank { null }, nextDueAtEpochMillis = nextDue, notes = notes?.trim()?.ifBlank { null }))
+    val all = horseIds.distinct().flatMap { repository.getForHorse(it) }.sortedByDescending { it.occurredAtEpochMillis }
+    _uiState.value = CareUiState(records = all)
+   } catch (e: Exception) { _uiState.value = _uiState.value.copy(isSaving = false, errorMessage = "Nie udało się zaktualizować wpisu.") }
+  }
+ }
  fun delete(id: String, horseIds: List<String>) { if (_uiState.value.isSaving) return
   viewModelScope.launch {
    _uiState.value = _uiState.value.copy(isSaving = true, errorMessage = null)
