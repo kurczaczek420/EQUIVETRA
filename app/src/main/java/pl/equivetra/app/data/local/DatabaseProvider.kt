@@ -71,6 +71,45 @@ object DatabaseProvider {
         }
     }
 
+    private val KNOWLEDGE_BOOTSTRAP = object : androidx.room.RoomDatabase.Callback() {
+        override fun onCreate(db: SupportSQLiteDatabase) {
+            // Curated reference content only. No fictional horse, rider or training records.
+            val now = System.currentTimeMillis()
+            db.execSQL(
+                "INSERT OR IGNORE INTO knowledge_sources VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                arrayOf("bhs-fitness-programme", "Developing a fitness programme", "https://www.bhs.org.uk/horse-care-and-welfare/health-care-management/horse-health/horse-fitness/developing-a-fitness-programme/", "British Horse Society", "ORGANIZATION_GUIDANCE", null, now, now, "en", "TIER_2", "Individual planning, fitness, age, prior condition, progression, recovery and variety.")
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO knowledge_sources VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                arrayOf("bhs-implementing-fitness", "Implementing a fitness programme", "https://www.bhs.org.uk/horse-care-and-welfare/health-care-management/horse-health/horse-fitness/implementing-a-fitness-programme/", "British Horse Society", "ORGANIZATION_GUIDANCE", null, now, now, "en", "TIER_2", "General guidance on gradual progression, warm-up, cool-down, footing, breaks and monitoring.")
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO knowledge_sources VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                arrayOf("eu-equine-welfare-guide", "Guide to good animal welfare practice for the keeping, care, training and use of horses", "https://food.ec.europa.eu/system/files/2022-07/aw_platform_plat-conc_guide_equidae_en.pdf", "European Commission Animal Welfare Platform", "PUBLIC_GUIDANCE", null, now, now, "en", "TIER_1", "European good-practice guidance; interpret within the stated scope and context.")
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO knowledge_sources VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                arrayOf("iahaio-equine-guidelines", "International guidelines on care, training and welfare requirements for equines in equine-assisted services", "https://iahaio.org/iahaio-international-guidelines-on-care-training-and-welfare-requirements-for-equines-in-equine-assisted-services/", "IAHAIO", "PROFESSIONAL_GUIDANCE", null, now, now, "en", "TIER_2", "Specific to equine-assisted services; do not generalize to all sport contexts without review.")
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO knowledge_rules VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                arrayOf("individual-progression", "Indywidualne i stopniowe zwiększanie obciążenia", "FITNESS", null, "[\"fitness\",\"progression\"]", "[\"current_fitness\",\"age\",\"time_off\"]", "[\"rider_fitness\"]", "[\"footing\",\"weather\"]", "[\"pain\",\"lameness\",\"injury_rehabilitation\"]", "Dostosuj obciążenie do aktualnej kondycji konia i jeźdźca. Zmieniaj częstotliwość, intensywność lub czas stopniowo, nie zwiększaj kilku parametrów naraz. Zapewnij regenerację. To ogólna zasada, nie indywidualna recepta treningowa.", "[\"bhs-fitness-programme\"]", 0.88, "VERIFIED", now)
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO knowledge_rules VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                arrayOf("warmup-cooldown", "Rozgrzewka i schłodzenie", "SESSION_STRUCTURE", null, "[\"warmup\",\"cooldown\"]", "[\"current_fitness\"]", "[]", "[\"weather\",\"footing\"]", "[\"pain\",\"lameness\",\"distress\"]", "Uwzględnij stopniową rozgrzewkę, przerwy i schłodzenie. Obserwuj oddech, zmęczenie i jakość ruchu; przerwij wysiłek przy pogorszeniu stanu lub niepokoju. Dostosuj przebieg do dnia i warunków.", "[\"bhs-implementing-fitness\"]", 0.86, "VERIFIED", now)
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO knowledge_rules VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                arrayOf("age-capacity", "Dostosowanie do wieku i możliwości", "WELFARE", null, "[\"individualization\"]", "[\"age\",\"development\",\"health_status\"]", "[]", "[]", "[\"pain\",\"lameness\",\"injury_rehabilitation\"]", "Dobieraj metody szkolenia do wieku, rozwoju oraz fizycznych i psychicznych możliwości konia. Wątpliwości zdrowotne wymagają oceny specjalisty.", "[\"eu-equine-welfare-guide\"]", 0.90, "NEEDS_REVIEW", now)
+            )
+            db.execSQL(
+                "INSERT OR IGNORE INTO knowledge_rules VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                arrayOf("learning-welfare", "Uczenie z poszanowaniem dobrostanu", "LEARNING", null, "[\"learning\",\"behavior\"]", "[\"temperament\",\"sensory_capacity\",\"stress_signals\"]", "[\"handling_skill\"]", "[\"environment_stress\"]", "[\"fear_response\",\"distress\",\"pain\"]", "Metody szkolenia powinny uwzględniać sposób uczenia się koni oraz ich stan emocjonalny i fizyczny. Przy oznakach silnego stresu dostosuj lub przerwij podejście. Zakres źródła IAHAIO dotyczy usług z udziałem koni i wymaga ostrożnego stosowania poza tym obszarem.", "[\"iahaio-equine-guidelines\"]", 0.78, "NEEDS_REVIEW", now)
+            )
+        }
+    }
+
     @Volatile
     private var instance: EquiVetraDatabase? = null
 
@@ -82,6 +121,7 @@ object DatabaseProvider {
                 "equivetra.db"
             )
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addCallback(KNOWLEDGE_BOOTSTRAP)
                 .build()
                 .also { instance = it }
         }
