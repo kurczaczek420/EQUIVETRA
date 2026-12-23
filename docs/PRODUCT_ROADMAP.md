@@ -52,6 +52,10 @@ Build a reliable horse-and-rider management product first. Add AI only where it 
 - Nutrition support based on complete feed and forage data, with professional review
 
 ## Stage 6 — EquiCourse Studio (new priority)
+- [ ] EquiKnowledge evidence catalog with source provenance and review lifecycle
+- [ ] Versioned recommendation rules linked to verified sources
+- [ ] Individual exercise matching across horse, rider, goals, health flags and environment
+- [ ] Explainable recommendations with matched/missing factors and contraindication filters
 - [ ] Offline-first 2D arena editor with metric dimensions and normalized obstacle coordinates
 - [ ] Obstacle library with configurable type, dimensions, orientation, labels and notes
 - [ ] Course route sequencing, approach direction, distance annotations and multiple layout variants
