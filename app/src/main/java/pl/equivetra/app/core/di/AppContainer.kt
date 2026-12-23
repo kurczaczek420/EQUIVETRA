@@ -19,6 +19,7 @@ import pl.equivetra.app.domain.repository.TrainingRepository
 import pl.equivetra.app.domain.usecase.CreateHorseProfile
 import pl.equivetra.app.domain.usecase.DeleteHorseProfile
 import pl.equivetra.app.domain.usecase.GetHorseProfiles
+import pl.equivetra.app.domain.usecase.UpdateHorseProfile
 
 /** Lightweight manual dependency injection; can be replaced without changing domain contracts. */
 class AppContainer(private val context: Context) {
@@ -33,6 +34,7 @@ class AppContainer(private val context: Context) {
     val createHorseProfile = CreateHorseProfile(horseRepository)
     val getHorseProfiles = GetHorseProfiles(horseRepository)
     val deleteHorseProfile = DeleteHorseProfile(horseRepository)
+    val updateHorseProfile = UpdateHorseProfile(horseRepository)
 
     suspend fun migrateLegacyHorseProfiles() { LegacyHorseMigration.run(context, database) }
     suspend fun migrateLegacyActivityEntries() { LegacyActivityMigration.run(context, database) }

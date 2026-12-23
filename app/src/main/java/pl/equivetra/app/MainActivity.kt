@@ -120,6 +120,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
     val riderId = riderState.profile?.id
     var tab by remember { mutableIntStateOf(0) }
     var addHorse by remember { mutableStateOf(false) }
+    var editingHorse by remember { mutableStateOf<HorseProfile?>(null) }
     var addEntry by remember { mutableStateOf(false) }
     var addTraining by remember { mutableStateOf(false) }
     var addCareRecord by remember { mutableStateOf(false) }
@@ -200,7 +201,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
                     horseState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(horses, key = { it.id }) { horse ->
-                            HorseCard(horse, horseState.isSaving) { horseViewModel.delete(horse.id) }
+                            HorseCard(horse, horseState.isSaving, onEdit = { editingHorse = horse }) { horseViewModel.delete(horse.id) }
                         }
                     }
                 }
@@ -245,6 +246,14 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
             }
         }
 
+        if (editingHorse != null) HorseDialog(
+            initial = editingHorse,
+            onDismiss = { editingHorse = null },
+            onSave = { name, breed, notes ->
+                editingHorse?.let { horseViewModel.update(it.id, name, breed, notes) }
+                editingHorse = null
+            }
+        )
         if (addHorse) HorseDialog(
             onDismiss = { addHorse = false },
             onSave = { name, breed, notes ->
@@ -283,7 +292,7 @@ private fun EquiVetra(context: Context, horseViewModel: HorseViewModel, journalV
 }
 
 @Composable
-private fun HorseCard(horse: HorseProfile, isSaving: Boolean, onDelete: () -> Unit) {
+private fun HorseCard(horse: HorseProfile, isSaving: Boolean, onEdit: () -> Unit, onDelete: () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = Panel), shape = RoundedCornerShape(16.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(14.dp),
@@ -294,7 +303,10 @@ private fun HorseCard(horse: HorseProfile, isSaving: Boolean, onDelete: () -> Un
                 horse.breed?.let { Text(it, color = Muted) }
                 horse.notes?.let { if (it.isNotBlank()) Text(it, color = Muted) }
             }
-            TextButton(onClick = onDelete, enabled = !isSaving) { Text("Usuń", color = Gold) }
+            Column {
+                TextButton(onClick = onEdit, enabled = !isSaving) { Text("Edytuj", color = Gold) }
+                TextButton(onClick = onDelete, enabled = !isSaving) { Text("Usuń", color = Gold) }
+            }
         }
     }
 }
@@ -338,13 +350,13 @@ private fun RiderProfileScreen(value: String, isSaving: Boolean, errorMessage: S
 }
 
 @Composable
-private fun HorseDialog(onDismiss: () -> Unit, onSave: (String, String?, String?) -> Unit) {
-    var name by remember { mutableStateOf("") }
-    var breed by remember { mutableStateOf("") }
-    var notes by remember { mutableStateOf("") }
+private fun HorseDialog(initial: HorseProfile? = null, onDismiss: () -> Unit, onSave: (String, String?, String?) -> Unit) {
+    var name by remember(initial?.id) { mutableStateOf(initial?.name.orEmpty()) }
+    var breed by remember(initial?.id) { mutableStateOf(initial?.breed.orEmpty()) }
+    var notes by remember(initial?.id) { mutableStateOf(initial?.notes.orEmpty()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nowy profil konia") },
+        title = { Text(if (initial == null) "Nowy profil konia" else "Edytuj profil konia") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Imię konia *") }, singleLine = true)
@@ -356,7 +368,7 @@ private fun HorseDialog(onDismiss: () -> Unit, onSave: (String, String?, String?
             Button(
                 onClick = { if (name.isNotBlank()) onSave(name.trim(), breed.trim().ifBlank { null }, notes.trim().ifBlank { null }) },
                 enabled = name.isNotBlank()
-            ) { Text("Zapisz") }
+            ) { Text(if (initial == null) "Zapisz" else "Zapisz zmiany") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Anuluj") } }
     )

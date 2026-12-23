@@ -11,7 +11,8 @@ class HorseViewModelFactory(private val container: AppContainer) : ViewModelProv
         return HorseViewModel(
             container.getHorseProfiles,
             container.createHorseProfile,
-            container.deleteHorseProfile
+            container.deleteHorseProfile,
+            container.updateHorseProfile
         ) as T
     }
 }
