@@ -14,7 +14,7 @@ import org.json.JSONObject
  * No records are seeded, uploaded, or sent to a remote service.
  */
 class LocalBackupExporter(
-    private val database: EquivetraDatabase,
+    private val database: EquiVetraDatabase,
     private val contentResolver: ContentResolver
 ) {
     suspend fun export(destination: Uri) = withContext(Dispatchers.IO) {
