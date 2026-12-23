@@ -2,12 +2,16 @@ package pl.equivetra.app.domain.recommendation
 
 import pl.equivetra.app.domain.model.ExerciseKnowledgeRule
 import pl.equivetra.app.domain.model.ExerciseRecommendationContext
+import pl.equivetra.app.domain.model.HorseHealthReadiness
 import pl.equivetra.app.domain.model.RankedExerciseGuidance
 
 /** Transparent relevance ranking; never a safety score or professional approval. */
 object ExerciseRecommendationEngine {
-    fun rank(rules: List<ExerciseKnowledgeRule>, context: ExerciseRecommendationContext): List<RankedExerciseGuidance> =
-        rules.asSequence()
+    fun rank(rules: List<ExerciseKnowledgeRule>, context: ExerciseRecommendationContext): List<RankedExerciseGuidance> {
+        // Fail closed: unknown health status is not evidence that exercise is safe.
+        // A user report of no known concerns is not veterinary clearance.
+        if (context.horseHealthReadiness != HorseHealthReadiness.NO_KNOWN_CONCERNS) return emptyList()
+        return rules.asSequence()
             .filter { it.reviewState == "VERIFIED" && it.sourceIds.isNotEmpty() && it.confidenceScore in 0.0..1.0 }
             .filter { it.discipline == null || context.discipline == null || it.discipline.equals(context.discipline, true) }
             .filter { it.contraindicationTags.intersect(context.contraindications).isEmpty() }
@@ -28,4 +32,5 @@ object ExerciseRecommendationEngine {
             }
             .sortedByDescending { it.score }
             .toList()
+    }
 }

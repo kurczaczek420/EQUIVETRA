@@ -3,20 +3,17 @@
 ## Product principle
 Build a reliable horse-and-rider management product first. Add AI only where it can explain its inputs, cite current sources, expose uncertainty, and defer high-stakes decisions to qualified professionals.
 
-## Stage 0 — Build reliability (current)
+## Stage 0 — Build reliability
 - [x] Android project skeleton and dark Compose UI
 - [x] Local horse profiles, rider name, activity journal
 - [x] FastAPI foundation
-- [x] Android CI workflow
-- [ ] Confirm first successful APK build
+- [x] Android CI workflow and successful APK build in GitHub Actions
 - [ ] Run app on a physical Android device and record defects
-- [ ] Add automated backend tests
+- [x] Automated backend and Android unit tests
 
-## Stage 1 — Useful stable-management MVP
-- Structured horse profile: identity, age, breed, discipline, owner/rider relation
-- Structured rider profile: experience, discipline, goals, limitations entered voluntarily
-- Training log: discipline, duration, intensity, exercises, rider observations
-- Health and care log: date, category, provider, notes, attachments
+## Stage 1 — Stable-management MVP
+- Structured horse and rider profiles
+- Training, health and care logs
 - Medication and treatment reminders with user-entered schedules
 - Calendar and notifications
 - Export and delete user data
@@ -51,17 +48,18 @@ Build a reliable horse-and-rider management product first. Add AI only where it 
 - Competition calendar and rules updates from official federations
 - Nutrition support based on complete feed and forage data, with professional review
 
-## Stage 6 — EquiCourse Studio (new priority)
-- [ ] EquiKnowledge evidence catalog with source provenance and review lifecycle
-- [ ] Versioned recommendation rules linked to verified sources
-- [ ] Individual exercise matching across horse, rider, goals, health flags and environment
-- [ ] Explainable recommendations with matched/missing factors and contraindication filters
-- [ ] Offline-first 2D arena editor with metric dimensions and normalized obstacle coordinates
-- [ ] Obstacle library with configurable type, dimensions, orientation, labels and notes
-- [ ] Course route sequencing, approach direction, distance annotations and multiple layout variants
-- [ ] Exercise builder: goals, phases, duration, repetitions, rest, equipment and coach notes
-- [ ] Training-plan composer linking warm-up, exercises, breaks, cool-down and session reflection
-- [ ] Local multimedia attachments with explicit per-item sharing consent
+## Stage 6 — EquiCourse Studio
+- [x] EquiKnowledge evidence catalog and source review lifecycle foundation
+- [x] Versioned recommendation rules linked to source records
+- [x] Deterministic relevance-ranking engine
+- [x] Fail-closed health readiness gate for exercise suggestions
+- [x] Domain models for metric 2D arena layouts and obstacles
+- [x] Deterministic arena geometry validation
+- [ ] Persist arena layouts and obstacles in Room
+- [ ] Offline-first 2D canvas editor with drag, rotate, resize and snapping
+- [ ] Obstacle library, route sequencing and distance annotations
+- [ ] Exercise builder and training-plan composer
+- [ ] Local multimedia attachments with explicit sharing consent
 - [ ] Human review workflow and transparent validation warnings
 - [ ] AI-assisted drafting with structured output, source tracking and deterministic validation
 - [ ] Later: image annotation, video review, overlays and validated motion analysis
@@ -71,4 +69,5 @@ Build a reliable horse-and-rider management product first. Add AI only where it 
 - No AI-generated veterinary treatment instructions
 - No recommendation to train through pain, lameness or acute distress
 - Every consequential recommendation explains its basis and limitations
-- Privacy, data export and deletion must be designed before cloud launch
+- Privacy, data export and deletion before cloud launch
+- No user horse, rider, training, health or care records preloaded in the app

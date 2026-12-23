@@ -23,9 +23,11 @@ IMPORTED -> NEEDS_REVIEW -> VERIFIED or REJECTED -> STALE when source or rule ch
 - Explain which horse, rider, goal and environment factors matched.
 - Show missing information and confidence limitations.
 - Exclude rules whose contraindications match the reported context.
+- Fail closed when horse health is not assessed or a concern is reported.
+- User-reported "no known concerns" is not veterinary clearance.
 - Never infer medical clearance from missing health data.
 - Never recommend training through pain, lameness, distress or abnormal recovery.
-- A numeric ranking is relevance ordering, not a safety probability.
+- Numeric ranking is relevance ordering, not a safety probability.
 - If evidence is weak or context incomplete, ask for more data or return no recommendation.
 
 ## Initial curated sources
