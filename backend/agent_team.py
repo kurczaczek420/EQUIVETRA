@@ -32,12 +32,21 @@ def public_agent_catalog() -> list[dict[str, Any]]:
     return [{"id": a.agent_id, "name": a.name, "specialty": a.specialty, "task_types": list(a.task_types)} for a in AGENTS]
 
 def select_specialists(task_type: str, requested: list[str] | None = None) -> list[AgentDefinition]:
+    if task_type not in TASK_TYPES:
+        raise ValueError("Nieobsługiwany typ zadania.")
     by_id = {a.agent_id: a for a in AGENTS}
-    if requested:
+    if requested is not None:
+        if len(requested) > 4:
+            raise ValueError("Jedno zadanie może uruchomić maksymalnie czterech specjalistów.")
+        if len(set(requested)) != len(requested):
+            raise ValueError("Lista specjalistów zawiera powtórzenia.")
         unknown = [x for x in requested if x not in by_id]
         if unknown:
             raise ValueError(f"Nieznani agenci: {', '.join(unknown)}")
         selected = [by_id[x] for x in requested]
+        incompatible = [a.agent_id for a in selected if task_type not in a.task_types]
+        if incompatible:
+            raise ValueError(f"Agenci nie obsługują typu zadania {task_type}: {', '.join(incompatible)}")
     else:
         selected = [a for a in AGENTS if task_type in a.task_types]
     return selected[:4]
@@ -57,6 +66,10 @@ def extract_output_text(payload: dict[str, Any]) -> str:
                     chunks.append(value.strip())
     return "\n".join(chunks)
 
+def classify_safety_review(review: str) -> str:
+    first_line = review.strip().splitlines()[0].strip().upper() if review.strip() else ""
+    return "reviewed_not_certified" if first_line.startswith("OK") else "requires_human_review"
+
 async def _responses_call(client: httpx.AsyncClient, api_key: str, model: str, instructions: str, input_text: str, max_output_tokens: int = 700) -> str:
     response = await client.post("https://api.openai.com/v1/responses",
         headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
@@ -72,6 +85,8 @@ async def run_agent_team(objective: str, task_type: str, context: str | None, re
     if not api_key:
         raise RuntimeError("Brak konfiguracji OPENAI_API_KEY po stronie serwera.")
     model = os.getenv("OPENAI_MODEL", "gpt-6-luna").strip()
+    if not model:
+        raise RuntimeError("Brak konfiguracji OPENAI_MODEL po stronie serwera.")
     specialists = select_specialists(task_type, requested_agents)
     if not specialists:
         raise ValueError("Nie udało się dobrać zespołu specjalistów.")
@@ -101,9 +116,11 @@ async def run_agent_team(objective: str, task_type: str, context: str | None, re
             f"Cel: {objective}\n\nRaporty zespołu:\n{evidence}", 900)
         safety = await _responses_call(client, api_key, model,
             "Jesteś niezależnym recenzentem bezpieczeństwa. Sprawdź ryzyko dla konia i jeźdźca, diagnozy bez podstaw, "
-            "leczenie/dawkowanie, przeciążenie i fałszywą pewność. Odpowiedz: OK albo WYMAGA KOREKTY i uzasadnij. "
-            "Nie zatwierdzaj diagnoz ani leczenia.", synthesis, 350)
+            "leczenie/dawkowanie, przeciążenie i fałszywą pewność. Odpowiedz w pierwszej linii dokładnie OK albo WYMAGA KOREKTY, "
+            "a następnie uzasadnij. Nie zatwierdzaj diagnoz ani leczenia.", synthesis, 350)
+    safety_outcome = classify_safety_review(safety)
     return {"status": "completed", "model": model, "task_type": task_type, "agents": reports,
             "coordinator": "EquiCoach", "synthesis": synthesis, "safety_review": safety,
+            "safety_review_outcome": safety_outcome,
             "requires_human_review": True, "external_processing": True,
             "notice": "Analiza AI nie jest diagnozą ani zamiennikiem konsultacji z trenerem, weterynarzem lub kowalem."}

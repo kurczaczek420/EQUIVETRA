@@ -5,7 +5,7 @@ import hmac
 import httpx
 from agent_team import TASK_TYPES, public_agent_catalog, run_agent_team
 
-app = FastAPI(title="EQUIVETRA API", version="0.5.0", description="Bezpieczny fundament usług dla pary jeździec–koń.")
+app = FastAPI(title="EQUIVETRA API", version="0.5.1", description="Bezpieczny fundament usług dla pary jeździec–koń.")
 
 class RiderProfile(BaseModel):
     experience_level: str | None = None
@@ -36,7 +36,7 @@ class AgentConsultRequest(BaseModel):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "equivetra-api", "version": "0.5.0"}
+    return {"status": "ok", "service": "equivetra-api", "version": "0.5.1"}
 
 @app.get("/agents/catalog")
 def agents_catalog():
@@ -60,7 +60,7 @@ async def agents_consult(payload: AgentConsultRequest, x_equivetra_api_key: str 
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail="Dostawca modelu AI zwrócił błąd.") from exc
-    except (httpx.HTTPError, RuntimeError) as exc:
+    except (httpx.HTTPError, RuntimeError, ValueError) as exc:
         raise HTTPException(status_code=502, detail="Nie udało się ukończyć analizy zespołowej AI.") from exc
 
 @app.post("/pair-context/preview")
